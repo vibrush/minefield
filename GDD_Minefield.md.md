@@ -146,6 +146,8 @@ Pemain dapat membuka tile yang berada tepat di depannya menggunakan tombol revea
 Ketentuan:
 
 - Tile aman akan menampilkan angka atau kondisi kosong.
+- Jika tile aman yang dibuka tidak memiliki angka, seluruh tile kosong yang terhubung akan terbuka otomatis hingga mencapai tile berangka.
+- Tile yang memiliki bendera dilewati oleh pembukaan otomatis.
 - Tile yang mengandung bom akan mengurangi satu nyawa pemain.
 - Tile yang sudah memiliki bendera tidak dapat di-reveal sebelum benderanya dihapus.
 - Pemain tidak dapat membuka tile yang berada di luar jangkauan interaksinya.
@@ -318,7 +320,7 @@ Aturan collision:
 4. Pemain dapat menghalangi jalur pergerakan lawan.
 5. Tile yang memiliki bendera tetap dapat dilewati pemain.
 
-Jika tile yang dilewati mengandung bom, pemain tetap kehilangan satu nyawa meskipun tile tersebut sudah memiliki bendera.
+Jika tile yang dilewati mengandung bom dan belum memiliki bendera, pemain kehilangan satu nyawa. Tile bom yang sudah memiliki bendera aman untuk dilewati dan benderanya tetap terpasang.
 
 ---
 
@@ -533,8 +535,9 @@ Beberapa aturan penting yang harus dipertahankan selama pengembangan:
 6. Bendera yang benar menjadi sumber poin.
 7. Bendera pemain dihapus ketika pemain kehilangan seluruh nyawa.
 8. Pemain tidak dapat menempati tile yang sama.
-9. Pemain tetap dapat menginjak tile yang memiliki bendera.
-10. Pertandingan berakhir ketika timer mencapai nol.
+9. Pemain tetap dapat menginjak tile yang memiliki bendera, termasuk tile bom, tanpa kehilangan nyawa.
+10. Reveal pada tile tanpa angka membuka seluruh area kosong terhubung hingga tile berangka.
+11. Pertandingan berakhir ketika timer mencapai nol.
 
 ---
 

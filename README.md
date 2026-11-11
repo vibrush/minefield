@@ -40,9 +40,10 @@ A quick direction tap changes facing only. Holding a direction for 0.18 seconds 
 - Vision is a 3x3 area centered on the player's tile, clipped by arena edges.
 - Revealed safe tiles keep their numbers in memory. Outside vision the tile is covered by fog again; the number reappears when the player returns.
 - Revealed mines are remembered only while visible. After leaving vision, the mine information is forgotten.
-- Revealing a mine or stepping on a mine costs one life.
+- Revealing an unflagged mine or stepping on an unflagged mine costs one life.
+- Revealing a blank tile cascades through the connected blank area and stops at numbered tiles. Flagged tiles are skipped.
 - Flags may be placed only on unrevealed tiles, cannot stack, and can be removed only by their owner.
-- Flags do not block movement. Stepping on a flagged mine still causes damage.
+- Flags do not block movement. Stepping on a flagged mine is safe and leaves the flag in place.
 - A flag scores one point only while it is on a real mine and still placed.
 - At zero lives the player is eliminated temporarily; all their flags are removed and their live score drops.
 - Respawn restores three lives and the full flag inventory, grants one reveal-only shield, and places the player at least half the arena width from the opponent.
@@ -69,7 +70,7 @@ Grids are interpreted as `columns x rows`; Hard is 20 tiles wide and 24 tiles ta
 - Elimination removes all placed flags immediately. Respawn refills the flag inventory and grants one protection charge that only absorbs reveal-triggered mine damage.
 - Elimination removes owned flags immediately, so the player's live score can fall during a match.
 - There is no early score victory; play always continues until the timer expires.
-- No automatic flood-fill reveal is used. Only the directly targeted tile opens.
+- Blank reveals cascade through connected 0-adjacent tiles and stop at numbered tiles. Flags block the cascade and are never auto-revealed.
 - UI and in-game text use an English tactical style, as requested during implementation.
 
 ## Project Structure
@@ -86,7 +87,7 @@ scenes/
 scripts/
   autoload/game_settings.gd    Selected difficulty autoload
   config/                      Game constants and difficulty profiles
-  core/                        Board model and simultaneous movement resolver
+  core/                        Board model, movement, and blank reveal resolver
   managers/                    Bombs, grid, fog, exploration, flags, health, respawn,
                                score, audio, and match flow
   player/                      Player state and keyboard controller
@@ -104,7 +105,7 @@ Board generation and number calculations:
 & "C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tests/test_board.gd
 ```
 
-Rules, fog, flags, health, respawn, collision, and movement units:
+Rules, fog, cascade reveals, flags, health, respawn, collision, and movement units:
 
 ```powershell
 & "C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tests/test_rules.gd

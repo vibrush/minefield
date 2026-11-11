@@ -308,7 +308,8 @@ func _build_manual_overlay() -> void:
 	layout.add_child(UITheme.make_spacer(8.0))
 	var rules := UITheme.make_label(
 		"Hold a direction to move; tap it once to face it. You can only interact with the tile directly ahead.\n"
-		+ "Revealing or stepping on a mine costs one life. Three lives, then a short respawn.\n"
+		+ "Revealing or stepping on an unflagged mine costs one life; flagged mines are safe to cross.\n"
+		+ "Opening a blank tile cascades through connected blanks up to numbered tiles; flags are skipped.\n"
 		+ "Flags only score on real mines and remain on the board until their owner removes them.\n"
 		+ "Vision is a 3x3 area. Safe numbers are remembered; mine sightings are not.\n"
 		+ "ESC pauses the operation. A match ends when the timer reaches zero. Most correct flags wins.",
