@@ -16,7 +16,7 @@ func _init() -> void:
 	test_respawn_rules()
 	test_respawn_disabled_on_match_end()
 	test_movement_collision()
-	test_flagged_bomb_step()
+	test_flagged_tile_walkability()
 
 	print("Checks: %d, failures: %d" % [checks, failures])
 	if failures == 0:
@@ -310,21 +310,17 @@ func test_movement_collision() -> void:
 	var blocked_by_eliminated := GridMovement.resolve({1: Vector2i.UP}, players, board)
 	check(blocked_by_eliminated.is_empty(), "eliminated players cannot move")
 
-func test_flagged_bomb_step() -> void:
+func test_flagged_tile_walkability() -> void:
 	var context := make_context(5, 5, [Vector2i(1, 0)])
 	var players: Array[PlayerState] = context["players"]
 	var board: BoardModel = context["board"]
 	var flags: FlagManager = context["flags"]
-	var health: HealthManager = context["health"]
 	players[0].cell = Vector2i(0, 0)
 	players[1].cell = Vector2i(4, 4)
-	flags.toggle_flag(1, board.index_of(Vector2i(1, 0)))
-	check(board.flag_owner(board.index_of(Vector2i(1, 0))) == 1, "opponent flag is on the bomb tile")
+	var bomb_index := board.index_of(Vector2i(1, 0))
+	flags.toggle_flag(1, bomb_index)
+	check(board.flag_owner(bomb_index) == 1, "opponent flag is on the bomb tile")
 
 	var resolved := GridMovement.resolve({0: Vector2i.RIGHT}, players, board)
 	check(resolved.has(0), "flagged tiles remain walkable")
-	if resolved.has(0):
-		players[0].cell = resolved[0]
-	health.apply_damage(0, HealthManager.DamageCause.STEP_ON_BOMB)
-	check(players[0].lives == 2, "stepping on a flagged bomb still deals damage")
-	check(board.flag_owner(board.index_of(Vector2i(1, 0))) == 1, "stepping does not remove the flag")
+	check(board.flag_owner(bomb_index) == 1, "movement does not remove the flag")

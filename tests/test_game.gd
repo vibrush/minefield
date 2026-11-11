@@ -24,6 +24,7 @@ func _run() -> void:
 	test_reveal_protection_and_damage()
 	test_simultaneous_movement()
 	test_step_on_bomb()
+	test_flagged_bomb_step()
 	test_elimination_and_respawn()
 	await test_keyboard_movement()
 	test_pause_flow()
@@ -221,6 +222,33 @@ func test_step_on_bomb() -> void:
 	check(game.players[0].bombs_triggered >= 1, "step damage is recorded")
 	check(game.exploration_manager.is_bomb_seen(0, bomb_index), "stepped bomb becomes known")
 
+func test_flagged_bomb_step() -> void:
+	var spot := find_bomb_spot()
+	check(not spot.is_empty(), "test board contains a flaggable bomb")
+	if spot.is_empty():
+		return
+	var safe_cell: Vector2i = spot["safe_cell"]
+	var bomb_cell: Vector2i = spot["bomb_cell"]
+	var bomb_index: int = spot["bomb_index"]
+	var board := game.grid_manager.board
+	game.players[1].cell = find_opponent_cell([safe_cell, bomb_cell])
+	place_player(0, safe_cell, spot["direction"])
+	game.players[0].lives = 3
+	game.players[0].respawn_protection = 0
+	game.players[0].flags_available = game.players[0].flags_total
+	game.exploration_manager.clear_bomb_seen(0, bomb_index)
+	check(game.flag_manager.toggle_flag(0, bomb_index), "player flags the bomb before stepping")
+	var bombs_before := game.players[0].bombs_triggered
+
+	var accepted := game.apply_move_requests({0: spot["direction"]})
+	check(accepted.has(0), "movement onto a flagged bomb is accepted")
+	check(game.players[0].cell == bomb_cell, "player can stand on a flagged bomb")
+	check(game.players[0].lives == 3, "stepping on a flagged bomb causes no damage")
+	check(game.players[0].bombs_triggered == bombs_before, "flagged bomb does not count as triggered")
+	check(board.flag_owner(bomb_index) == 0, "stepping on a flagged bomb keeps the flag")
+	check(not game.exploration_manager.is_bomb_seen(0, bomb_index), "flagged safe passage does not identify the bomb")
+	check(game.flag_manager.toggle_flag(0, bomb_index), "test cleanup removes the flag")
+
 func test_elimination_and_respawn() -> void:
 	var spot := find_bomb_spot()
 	check(not spot.is_empty(), "test board contains an elimination bomb")
@@ -229,13 +257,24 @@ func test_elimination_and_respawn() -> void:
 	var safe_cell: Vector2i = spot["safe_cell"]
 	var bomb_cell: Vector2i = spot["bomb_cell"]
 	var bomb_index: int = spot["bomb_index"]
+	var board := game.grid_manager.board
+	var scoring_index := -1
+	for index in board.tile_count:
+		if index != bomb_index and board.is_bomb(index):
+			scoring_index = index
+			break
+	check(scoring_index >= 0, "test board contains a separate scoring bomb")
+	if scoring_index < 0:
+		return
 	game.players[1].cell = find_opponent_cell([safe_cell, bomb_cell])
 	place_player(0, safe_cell, spot["direction"])
 	game.players[0].lives = 1
 	game.players[0].respawn_protection = 0
+	game.flag_manager.remove_all_owned(0)
+	game.flag_manager.remove_all_owned(1)
 	game.players[0].flags_available = game.players[0].flags_total
-	game.exploration_manager.clear_bomb_seen(0, bomb_index)
-	game.flag_manager.toggle_flag(0, bomb_index)
+	game.exploration_manager.clear_bomb_seen(0, scoring_index)
+	check(game.flag_manager.toggle_flag(0, scoring_index), "player places a scoring flag before elimination")
 	check(game.score_manager.score_for(0) == 1, "player holds a scoring flag before elimination")
 	game.respawn_manager.respawn_delay = 0.0
 

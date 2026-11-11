@@ -140,10 +140,13 @@ func apply_move_requests(requests: Dictionary) -> Dictionary:
 
 		var index := grid_manager.index_of(player.cell)
 		if grid_manager.is_bomb(index):
-			exploration_manager.mark_bomb_seen(player_id, index)
-			_play_explosion_in_views(index)
-			audio_manager.play(&"explosion", 1.0, 0.94 + 0.04 * player_id)
-			health_manager.apply_damage(player_id, HealthManager.DamageCause.STEP_ON_BOMB)
+			if grid_manager.has_flag(index):
+				hud.announce(player_id, "FLAGGED MINE // SAFE PASSAGE", UITheme.CYAN, 1.5)
+			else:
+				exploration_manager.mark_bomb_seen(player_id, index)
+				_play_explosion_in_views(index)
+				audio_manager.play(&"explosion", 1.0, 0.94 + 0.04 * player_id)
+				health_manager.apply_damage(player_id, HealthManager.DamageCause.STEP_ON_BOMB)
 
 	if moved:
 		_refresh_views()
