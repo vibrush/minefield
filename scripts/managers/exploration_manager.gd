@@ -33,6 +33,21 @@ func mark_safe_revealed(player_id: int, index: int) -> bool:
 	player_memory_changed.emit(player_id)
 	return true
 
+func mark_safe_revealed_many(player_id: int, indices: Array[int]) -> int:
+	if player_id < 0 or player_id >= _safe_known.size():
+		return 0
+	var changed := 0
+	for index in indices:
+		if index < 0 or index >= _tile_count:
+			continue
+		if _safe_known[player_id][index] == 1:
+			continue
+		_safe_known[player_id][index] = 1
+		changed += 1
+	if changed > 0:
+		player_memory_changed.emit(player_id)
+	return changed
+
 func mark_bomb_seen(player_id: int, index: int) -> bool:
 	if not _valid(player_id, index):
 		return false

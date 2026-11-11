@@ -8,6 +8,8 @@ func _init() -> void:
 	test_fog_independence()
 	test_fog_clipped_at_corner()
 	test_exploration_memory()
+	test_bulk_safe_reveals()
+	test_reveal_cascade()
 	test_flag_ownership_and_inventory()
 	test_flag_rejects_revealed_tiles()
 	test_scoring_and_flag_removal()
@@ -133,6 +135,54 @@ func test_exploration_memory() -> void:
 	fog.recompute(0, players[0].cell)
 	check(fog.is_visible(0, safe_index), "safe tile becomes visible again on return")
 	check(exploration.is_safe_known(0, safe_index), "safe number can be restored when re-entering vision")
+
+func test_bulk_safe_reveals() -> void:
+	var exploration := ExplorationManager.new()
+	exploration.setup(9)
+	var events := [0]
+	exploration.player_memory_changed.connect(func(_player_id: int) -> void: events[0] += 1)
+
+	var count := exploration.mark_safe_revealed_many(0, [0, 1, 8, 8])
+	check(count == 3, "bulk safe reveal counts unique tiles")
+	check(events[0] == 1, "bulk safe reveal emits one memory update")
+	check(exploration.is_safe_known(0, 8), "bulk safe reveal stores every tile")
+	check(exploration.mark_safe_revealed_many(0, [0, 1, 8]) == 0, "bulk safe reveal ignores known tiles")
+	check(events[0] == 1, "bulk safe reveal does not emit without changes")
+
+func test_reveal_cascade() -> void:
+	var board := make_board(6, 6, [Vector2i(5, 5)])
+	var start := board.index_of(Vector2i(1, 1))
+	var flood := RevealResolver.resolve(board, start)
+	check(flood.size() == 35, "blank reveal cascades through all connected safe tiles")
+	check(not flood.has(board.index_of(Vector2i(5, 5))), "blank reveal excludes the bomb")
+	check(flood.has(board.index_of(Vector2i(4, 4))), "blank reveal includes the numbered border")
+	check(flood.has(board.index_of(Vector2i(4, 5))), "blank reveal includes edge numbered tiles")
+
+	var numbered := board.index_of(Vector2i(4, 4))
+	var single := RevealResolver.resolve(board, numbered)
+	check(
+		single.size() == 1 and single[0] == numbered,
+		"numbered reveal opens only the targeted tile"
+	)
+
+	var empty_board := make_board(4, 4, [])
+	var entire_board := RevealResolver.resolve(empty_board, empty_board.index_of(Vector2i(1, 1)))
+	check(entire_board.size() == 16, "blank reveal opens an entire bomb-free board")
+
+	var flagged_board := make_board(6, 6, [Vector2i(5, 5)])
+	var flagged_index := flagged_board.index_of(Vector2i(2, 2))
+	flagged_board.set_flag(flagged_index, 0)
+	var blocked := RevealResolver.resolve(flagged_board, flagged_board.index_of(Vector2i(1, 1)))
+	check(not blocked.has(flagged_index), "cascade skips flagged tiles")
+	check(not blocked.has(flagged_board.index_of(Vector2i(5, 5))), "cascade never includes a bomb")
+
+	var flagged_start := make_board(5, 5, [])
+	var flagged_start_index := flagged_start.index_of(Vector2i(2, 2))
+	flagged_start.set_flag(flagged_start_index, 0)
+	check(
+		RevealResolver.resolve(flagged_start, flagged_start_index).is_empty(),
+		"a flagged starting tile cannot trigger a cascade"
+	)
 
 func test_flag_ownership_and_inventory() -> void:
 	var context := make_context(10, 10)

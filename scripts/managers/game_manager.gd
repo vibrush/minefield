@@ -182,12 +182,29 @@ func perform_reveal(player_id: int) -> Dictionary:
 		hud.refresh_players()
 		return {"ok": true, "bomb": true, "index": index}
 
-	var newly_revealed := exploration_manager.mark_safe_revealed(player_id, index)
+	var newly_revealed_count := exploration_manager.mark_safe_revealed_many(
+		player_id,
+		RevealResolver.resolve(grid_manager.board, index)
+	)
+	var newly_revealed := newly_revealed_count > 0
 	if newly_revealed:
 		audio_manager.play(&"reveal", -2.0, 1.0 + 0.05 * player_id)
+		if newly_revealed_count > 1:
+			hud.announce(
+				player_id,
+				"CLEAR ZONE // %d TILES MAPPED" % newly_revealed_count,
+				UITheme.CYAN,
+				1.8
+			)
 	_refresh_views()
 	hud.refresh_players()
-	return {"ok": true, "bomb": false, "index": index, "new": newly_revealed}
+	return {
+		"ok": true,
+		"bomb": false,
+		"index": index,
+		"new": newly_revealed,
+		"revealed": newly_revealed_count,
+	}
 
 func perform_flag(player_id: int) -> bool:
 	if state != MatchState.PLAYING:

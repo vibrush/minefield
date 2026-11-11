@@ -22,6 +22,7 @@ func _run() -> void:
 	test_initial_vision()
 	test_flag_and_score_integration()
 	test_reveal_protection_and_damage()
+	test_reveal_cascade()
 	test_simultaneous_movement()
 	test_step_on_bomb()
 	test_flagged_bomb_step()
@@ -63,6 +64,26 @@ func find_bomb_spot() -> Dictionary:
 				"bomb_cell": bomb_cell,
 				"safe_cell": safe_cell,
 				"direction": bomb_cell - safe_cell,
+			}
+	return {}
+
+func find_zero_spot() -> Dictionary:
+	var board := game.grid_manager.board
+	for index in board.tile_count:
+		if board.is_bomb(index) or board.adjacent_bomb_count(index) != 0:
+			continue
+		var target := board.cell_of(index)
+		for direction in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
+			var start: Vector2i = target - direction
+			if not board.in_bounds(start):
+				continue
+			if board.is_bomb(board.index_of(start)):
+				continue
+			return {
+				"target": target,
+				"target_index": index,
+				"start": start,
+				"direction": direction,
 			}
 	return {}
 
@@ -179,6 +200,39 @@ func test_reveal_protection_and_damage() -> void:
 	check(game.perform_reveal(0).get("bomb", false), "the same bomb can still be revealed again")
 	check(game.players[0].lives == 2, "unprotected reveal removes one life")
 	check(game.players[0].bombs_triggered == 1, "reveal damage is counted in match stats")
+
+func test_reveal_cascade() -> void:
+	var spot := find_zero_spot()
+	check(not spot.is_empty(), "test board contains a blank reveal target")
+	if spot.is_empty():
+		return
+	var board := game.grid_manager.board
+	var start: Vector2i = spot["start"]
+	var target: Vector2i = spot["target"]
+	var target_index: int = spot["target_index"]
+	game.players[1].cell = find_opponent_cell([start, target])
+	game.exploration_manager.setup(board.tile_count)
+	place_player(0, start, spot["direction"])
+
+	var expected := RevealResolver.resolve(board, target_index)
+	check(expected.size() > 1, "test board contains a cascading blank area")
+	var result := game.perform_reveal(0)
+	check(result.get("ok", false) and not result.get("bomb", true), "blank reveal opens safely")
+	check(int(result.get("revealed", 0)) == expected.size(), "reveal reports the whole cascaded area")
+
+	var all_known := true
+	var includes_number := false
+	var includes_bomb := false
+	for index in expected:
+		if not game.exploration_manager.is_safe_known(0, index):
+			all_known = false
+		if board.is_bomb(index):
+			includes_bomb = true
+		elif board.adjacent_bomb_count(index) > 0:
+			includes_number = true
+	check(all_known, "cascade stores every revealed tile in memory")
+	check(includes_number, "cascade includes the numbered border")
+	check(not includes_bomb, "cascade never reveals a bomb")
 
 func test_simultaneous_movement() -> void:
 	place_player(0, Vector2i(2, 2), Vector2i.RIGHT)
