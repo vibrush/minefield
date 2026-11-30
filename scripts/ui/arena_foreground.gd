@@ -1,6 +1,30 @@
 extends Node2D
 
+const PLAYER_SPRITES := [
+	{
+		Vector2i.DOWN: preload("res://assets/sprites/mafia/Red_Idle_Front_Down.png"),
+		Vector2i.UP: preload("res://assets/sprites/mafia/Red_Idle_Back_Up.png"),
+		Vector2i.LEFT: preload("res://assets/sprites/mafia/Red_Idle_Left.png"),
+		Vector2i.RIGHT: preload("res://assets/sprites/mafia/Red_Idle_Right.png"),
+	},
+	{
+		Vector2i.DOWN: preload("res://assets/sprites/mafia/Blue_Idle_Front_Down.png"),
+		Vector2i.UP: preload("res://assets/sprites/mafia/Blue_Idle_Back_Up.png"),
+		Vector2i.LEFT: preload("res://assets/sprites/mafia/Blue_Idle_Left.png"),
+		Vector2i.RIGHT: preload("res://assets/sprites/mafia/Blue_Idle_Right.png"),
+	},
+]
+
 var arena_view
+var _pulse_time := 0.0
+
+func _ready() -> void:
+	set_process(true)
+
+func _process(delta: float) -> void:
+	_pulse_time += delta
+	if arena_view != null and arena_view.board != null:
+		queue_redraw()
 
 func _draw() -> void:
 	if arena_view == null or arena_view.board == null:
@@ -23,25 +47,26 @@ func _draw_target_highlight() -> void:
 		return
 
 	var rect := _cell_rect(target)
-	var color := UITheme.ACCENT
+	var color: Color = player.color
 	var index: int = arena_view.board.index_of(target)
-	if arena_view.board.has_flag(index):
-		color = UITheme.DANGER if arena_view.board.flag_owner(index) != view_id else UITheme.ACCENT
-	elif arena_view.exploration.is_safe_known(view_id, index):
-		color = UITheme.CYAN
+	if arena_view.board.has_flag(index) and arena_view.board.flag_owner(index) != view_id:
+		color = UITheme.DANGER
 
-	draw_rect(rect.grow(-2.0), Color(color, 0.10), true)
-	draw_rect(rect.grow(-2.0), Color(color, 0.92), false, 2.5)
+	var pulse := sin(_pulse_time * 5.0) * 0.5 + 0.5
+	var pulsed_rect := rect.grow(-2.0 + pulse * 1.5)
+	draw_rect(pulsed_rect, Color(color, 0.08 + pulse * 0.12), true)
+	draw_rect(pulsed_rect, Color(color, 0.65 + pulse * 0.35), false, 2.0 + pulse * 1.0)
 	var bracket := 9.0
-	var corner_color := Color(color, 1.0)
-	draw_line(rect.position + Vector2(0, bracket), rect.position, corner_color, 3.0)
-	draw_line(rect.position, rect.position + Vector2(bracket, 0), corner_color, 3.0)
-	draw_line(Vector2(rect.end.x, rect.position.y + bracket), Vector2(rect.end.x, rect.position.y), corner_color, 3.0)
-	draw_line(Vector2(rect.end.x, rect.position.y), Vector2(rect.end.x - bracket, rect.position.y), corner_color, 3.0)
-	draw_line(Vector2(rect.position.x, rect.end.y - bracket), Vector2(rect.position.x, rect.end.y), corner_color, 3.0)
-	draw_line(Vector2(rect.position.x, rect.end.y), Vector2(rect.position.x + bracket, rect.end.y), corner_color, 3.0)
-	draw_line(Vector2(rect.end.x, rect.end.y - bracket), rect.end, corner_color, 3.0)
-	draw_line(rect.end, Vector2(rect.end.x - bracket, rect.end.y), corner_color, 3.0)
+	var corner_color := Color(color, 0.75 + pulse * 0.25)
+	var b_rect := rect.grow(pulse * 1.5)
+	draw_line(b_rect.position + Vector2(0, bracket), b_rect.position, corner_color, 3.0)
+	draw_line(b_rect.position, b_rect.position + Vector2(bracket, 0), corner_color, 3.0)
+	draw_line(Vector2(b_rect.end.x, b_rect.position.y + bracket), Vector2(b_rect.end.x, b_rect.position.y), corner_color, 3.0)
+	draw_line(Vector2(b_rect.end.x, b_rect.position.y), Vector2(b_rect.end.x - bracket, b_rect.position.y), corner_color, 3.0)
+	draw_line(Vector2(b_rect.position.x, b_rect.end.y - bracket), Vector2(b_rect.position.x, b_rect.end.y), corner_color, 3.0)
+	draw_line(Vector2(b_rect.position.x, b_rect.end.y), Vector2(b_rect.position.x + bracket, b_rect.end.y), corner_color, 3.0)
+	draw_line(Vector2(b_rect.end.x, b_rect.end.y - bracket), b_rect.end, corner_color, 3.0)
+	draw_line(b_rect.end, Vector2(b_rect.end.x - bracket, b_rect.end.y), corner_color, 3.0)
 
 func _draw_flags() -> void:
 	var view_id: int = arena_view.player_id
@@ -77,37 +102,34 @@ func _draw_players() -> void:
 
 func _draw_player(player: PlayerState, is_self: bool) -> void:
 	var center := _cell_center(player.cell)
-	var alpha := 1.0 if is_self else 0.86
-	var shadow := Color(0.0, 0.0, 0.0, 0.35)
-	draw_circle(center + Vector2(0.0, 8.0), 18.0, shadow)
-	draw_circle(center, 18.0, Color(player.color, 0.16 * alpha))
-	draw_circle(center, 14.0, Color(player.color, alpha))
-	draw_circle(center, 10.0, Color(player.dark_color, alpha))
-	draw_arc(center, 14.0, 0.0, TAU, 28, Color(0.02, 0.03, 0.04, alpha), 2.0)
+	var alpha := 1.0 if is_self else 0.90
+	var char_pulse := sin(_pulse_time * 4.2 + float(player.id) * 1.2) * 0.5 + 0.5
+	var shadow := Color(0.0, 0.0, 0.0, 0.34 + char_pulse * 0.08)
+	draw_circle(center + Vector2(0.0, 14.0), 13.5 + char_pulse * 1.2, shadow)
 
-	var direction := player.facing
-	var perpendicular := Vector2(-direction.y, direction.x)
-	var tip := center + Vector2(direction) * 26.0
-	var base_center := center + Vector2(direction) * 12.0
-	var arrow := PackedVector2Array([
-		tip,
-		base_center + perpendicular * 7.0,
-		base_center - perpendicular * 7.0,
-	])
-	draw_colored_polygon(arrow, Color(player.color, alpha))
-
-	if is_self:
-		draw_arc(center, 21.0, 0.0, TAU, 32, Color(0.92, 0.96, 1.0, 0.7), 1.5)
+	var sprite_set: Dictionary = PLAYER_SPRITES[player.id % PLAYER_SPRITES.size()]
+	var texture: Texture2D = sprite_set.get(player.facing, sprite_set[Vector2i.DOWN])
+	var base_size := 48.0
+	var sprite_w := base_size + char_pulse * 2.5
+	var sprite_h := base_size - char_pulse * 1.5
+	var foot_y := center.y + base_size * 0.44
+	var dest_rect := Rect2(
+		Vector2(center.x - sprite_w * 0.5, foot_y - sprite_h),
+		Vector2(sprite_w, sprite_h)
+	)
+	var modulate_color := Color(1.0, 1.0, 1.0, alpha)
 	if player.respawn_protection > 0:
-		draw_arc(center, 24.0, 0.0, TAU, 36, Color(UITheme.CYAN, 0.85), 2.0)
-		draw_arc(center, 27.0, 0.0, TAU, 36, Color(UITheme.CYAN, 0.25), 1.0)
+		var shield_pulse := sin(_pulse_time * 8.0) * 0.5 + 0.5
+		modulate_color = Color(1.0, 1.0, 1.0, alpha).lerp(Color(UITheme.CYAN, alpha), 0.25 + shield_pulse * 0.35)
+	draw_texture_rect(texture, dest_rect, false, modulate_color)
 
-	var font := ThemeDB.fallback_font
-	var text := str(player.id + 1)
-	var size := 13
+	var font := UITheme.get_font()
+	var text := "P" + str(player.id + 1)
+	var size := 11
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
-	var draw_pos := center + Vector2(-text_size.x * 0.5, text_size.y * 0.32)
-	draw_string(font, draw_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.95, 0.97, 1.0, alpha))
+	var draw_pos := center + Vector2(-text_size.x * 0.5, -24.0 - char_pulse * 1.5)
+	draw_string_outline(font, draw_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0.0, 0.0, 0.0, 0.9 * alpha))
+	draw_string(font, draw_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(player.color, alpha))
 
 func _cell_center(cell: Vector2i) -> Vector2:
 	return Vector2(cell) * GameConfig.TILE_SIZE + Vector2.ONE * (GameConfig.TILE_SIZE * 0.5)

@@ -16,12 +16,17 @@ var _life_pips: Array[ColorRect] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", UITheme.style_box(
-		Color(0.035, 0.05, 0.065, 0.92),
-		Color(0.16, 0.21, 0.26, 0.9),
-		1,
-		2
-	))
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var sb := UITheme.style_texture(
+		UITheme.PAPER_PANEL_TEX,
+		34.0, 30.0, 34.0, 30.0,
+		Color(0.20, 0.17, 0.15, 0.94)
+	)
+	sb.content_margin_left = 20.0
+	sb.content_margin_right = 20.0
+	sb.content_margin_top = 14.0
+	sb.content_margin_bottom = 14.0
+	add_theme_stylebox_override("panel", sb)
 	_build()
 
 func _build() -> void:
