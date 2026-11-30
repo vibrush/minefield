@@ -218,7 +218,7 @@ func _draw_safe_tile(rect: Rect2, index: int) -> void:
 	if number == 0:
 		draw_circle(center, 2.8, Color(0.32, 0.38, 0.44, 0.72))
 		return
-	var font := ThemeDB.fallback_font
+	var font := UITheme.get_font()
 	var text := str(number)
 	var font_size := 27
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)

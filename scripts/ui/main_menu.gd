@@ -9,11 +9,13 @@ var _difficulty_first_button: Button
 var _manual_back_button: Button
 var _menu_buttons: Array[Button] = []
 var _click_player: AudioStreamPlayer
+var _bgm_player: AudioStreamPlayer
 
 func _ready() -> void:
 	theme = UITheme.base_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_setup_click_audio()
+	_setup_bgm_audio()
 	_build_background()
 	_build_main_content()
 	_build_difficulty_overlay()
@@ -31,6 +33,24 @@ func _setup_click_audio() -> void:
 	_click_player.stream = stream
 	_click_player.volume_db = -14.0
 	add_child(_click_player)
+
+func _setup_bgm_audio() -> void:
+	if not ResourceLoader.exists("res://assets/audio/bgm_menu.wav"):
+		return
+	var stream: AudioStream = load("res://assets/audio/bgm_menu.wav")
+	if stream == null:
+		return
+	if stream is AudioStreamWAV:
+		var wav := (stream as AudioStreamWAV).duplicate() as AudioStreamWAV
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		wav.loop_end = int(wav.get_length() * wav.mix_rate)
+		stream = wav
+	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.stream = stream
+	_bgm_player.volume_db = -14.0
+	add_child(_bgm_player)
+	_bgm_player.play()
 
 func _play_click() -> void:
 	if _click_player != null:

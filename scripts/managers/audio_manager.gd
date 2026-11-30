@@ -13,9 +13,19 @@ const SOUND_FILES := {
 	&"click": "res://assets/audio/click.wav",
 }
 
+const BGM_FILES := {
+	&"menu": "res://assets/audio/bgm_menu.wav",
+	&"gameplay": "res://assets/audio/bgm_gameplay.wav",
+	&"finish": "res://assets/audio/bgm_finish.wav",
+}
+
 var _players := {}
+var _bgm_player: AudioStreamPlayer
+var _bgm_streams := {}
+var _current_bgm := &""
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for sound_name in SOUND_FILES.keys():
 		var path: String = SOUND_FILES[sound_name]
 		if not ResourceLoader.exists(path):
@@ -30,6 +40,24 @@ func _ready() -> void:
 		add_child(player)
 		_players[sound_name] = player
 
+	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.volume_db = -14.0
+	_bgm_player.bus = &"Master"
+	add_child(_bgm_player)
+
+	for track_name in BGM_FILES.keys():
+		var bgm_path: String = BGM_FILES[track_name]
+		if not ResourceLoader.exists(bgm_path):
+			continue
+		var bgm_stream: AudioStream = load(bgm_path)
+		if bgm_stream is AudioStreamWAV:
+			var wav := (bgm_stream as AudioStreamWAV).duplicate() as AudioStreamWAV
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav.loop_begin = 0
+			wav.loop_end = int(wav.get_length() * wav.mix_rate)
+			bgm_stream = wav
+		_bgm_streams[track_name] = bgm_stream
+
 func play(sound_name: StringName, volume_db: float = 0.0, pitch_scale: float = 1.0) -> void:
 	if not _players.has(sound_name):
 		return
@@ -40,3 +68,18 @@ func play(sound_name: StringName, volume_db: float = 0.0, pitch_scale: float = 1
 
 func play_ui_click() -> void:
 	play(&"click", -6.0)
+
+func play_bgm(track_name: StringName, volume_db: float = -14.0) -> void:
+	if _bgm_player == null or not _bgm_streams.has(track_name):
+		return
+	if _current_bgm == track_name and _bgm_player.playing:
+		return
+	_current_bgm = track_name
+	_bgm_player.stream = _bgm_streams[track_name]
+	_bgm_player.volume_db = volume_db
+	_bgm_player.play()
+
+func stop_bgm() -> void:
+	_current_bgm = &""
+	if _bgm_player != null:
+		_bgm_player.stop()

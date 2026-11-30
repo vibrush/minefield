@@ -52,16 +52,29 @@ func _build() -> void:
 		_flashes.append(flash)
 		_flash_tweens.append(null)
 
-	var divider := ColorRect.new()
-	divider.color = Color(UITheme.ACCENT, 0.32)
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	divider.anchor_left = 0.5
-	divider.anchor_right = 0.5
-	divider.anchor_top = 0.0
-	divider.anchor_bottom = 1.0
-	divider.offset_left = -1.0
-	divider.offset_right = 1.0
-	_root.add_child(divider)
+	for player_id in GameConfig.PLAYER_COUNT:
+		var frame := Panel.new()
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.anchor_top = 0.0
+		frame.anchor_bottom = 1.0
+		frame.anchor_left = 0.0 if player_id == 0 else 0.5
+		frame.anchor_right = 0.5 if player_id == 0 else 1.0
+		frame.offset_top = 6.0
+		frame.offset_bottom = -6.0
+		frame.offset_left = 6.0 if player_id == 0 else 3.0
+		frame.offset_right = -3.0 if player_id == 0 else -6.0
+		var frame_style := UITheme.style_box(
+			Color(0.0, 0.0, 0.0, 0.0),
+			Color(GameConfig.PLAYER_COLORS[player_id], 0.62),
+			3,
+			16
+		)
+		frame_style.content_margin_left = 0.0
+		frame_style.content_margin_right = 0.0
+		frame_style.content_margin_top = 0.0
+		frame_style.content_margin_bottom = 0.0
+		frame.add_theme_stylebox_override("panel", frame_style)
+		_root.add_child(frame)
 
 	for player_id in GameConfig.PLAYER_COUNT:
 		var hud := PLAYER_HUD_SCENE.instantiate() as PlayerHUD

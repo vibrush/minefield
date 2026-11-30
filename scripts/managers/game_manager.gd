@@ -73,6 +73,7 @@ func _start_match() -> void:
 	hud.announce(1, "SECTOR LIVE // FIND THE MINES", UITheme.ACCENT, 2.6)
 	_refresh_views()
 	hud.refresh_players()
+	audio_manager.play_bgm(&"gameplay")
 
 func _connect_signals() -> void:
 	p1_input.move_step_requested.connect(_on_move_step_requested)
@@ -242,6 +243,7 @@ func finish_match() -> void:
 
 	hud.refresh_players()
 	audio_manager.play(&"victory", 1.0)
+	audio_manager.play_bgm(&"finish")
 	hud.show_result({
 		"winner_id": winner_id,
 		"scores": scores,
