@@ -41,8 +41,12 @@ func _ready() -> void:
 		_players[sound_name] = player
 
 	_bgm_player = AudioStreamPlayer.new()
-	_bgm_player.volume_db = -14.0
+	_bgm_player.volume_db = -4.0
 	_bgm_player.bus = &"Master"
+	_bgm_player.finished.connect(func() -> void:
+		if _current_bgm != &"" and _bgm_player.stream != null:
+			_bgm_player.play()
+	)
 	add_child(_bgm_player)
 
 	for track_name in BGM_FILES.keys():
@@ -50,13 +54,8 @@ func _ready() -> void:
 		if not ResourceLoader.exists(bgm_path):
 			continue
 		var bgm_stream: AudioStream = load(bgm_path)
-		if bgm_stream is AudioStreamWAV:
-			var wav := (bgm_stream as AudioStreamWAV).duplicate() as AudioStreamWAV
-			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			wav.loop_begin = 0
-			wav.loop_end = int(wav.get_length() * wav.mix_rate)
-			bgm_stream = wav
-		_bgm_streams[track_name] = bgm_stream
+		if bgm_stream != null:
+			_bgm_streams[track_name] = bgm_stream
 
 func play(sound_name: StringName, volume_db: float = 0.0, pitch_scale: float = 1.0) -> void:
 	if not _players.has(sound_name):
@@ -69,7 +68,7 @@ func play(sound_name: StringName, volume_db: float = 0.0, pitch_scale: float = 1
 func play_ui_click() -> void:
 	play(&"click", -6.0)
 
-func play_bgm(track_name: StringName, volume_db: float = -14.0) -> void:
+func play_bgm(track_name: StringName, volume_db: float = -4.0) -> void:
 	if _bgm_player == null or not _bgm_streams.has(track_name):
 		return
 	if _current_bgm == track_name and _bgm_player.playing:

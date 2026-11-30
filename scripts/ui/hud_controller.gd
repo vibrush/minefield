@@ -53,28 +53,48 @@ func _build() -> void:
 		_flash_tweens.append(null)
 
 	for player_id in GameConfig.PLAYER_COUNT:
-		var frame := Panel.new()
-		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		frame.anchor_top = 0.0
-		frame.anchor_bottom = 1.0
-		frame.anchor_left = 0.0 if player_id == 0 else 0.5
-		frame.anchor_right = 0.5 if player_id == 0 else 1.0
-		frame.offset_top = 6.0
-		frame.offset_bottom = -6.0
-		frame.offset_left = 6.0 if player_id == 0 else 3.0
-		frame.offset_right = -3.0 if player_id == 0 else -6.0
-		var frame_style := UITheme.style_box(
+		var outer_frame := Panel.new()
+		outer_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		outer_frame.anchor_top = 0.0
+		outer_frame.anchor_bottom = 1.0
+		outer_frame.anchor_left = 0.0 if player_id == 0 else 0.5
+		outer_frame.anchor_right = 0.5 if player_id == 0 else 1.0
+		outer_frame.offset_top = 4.0
+		outer_frame.offset_bottom = -4.0
+		outer_frame.offset_left = 4.0 if player_id == 0 else 2.0
+		outer_frame.offset_right = -2.0 if player_id == 0 else -4.0
+		var outer_style := UITheme.style_box(
 			Color(0.0, 0.0, 0.0, 0.0),
-			Color(GameConfig.PLAYER_COLORS[player_id], 0.62),
-			3,
-			16
+			Color("#3b2d22"),
+			4,
+			14
 		)
-		frame_style.content_margin_left = 0.0
-		frame_style.content_margin_right = 0.0
-		frame_style.content_margin_top = 0.0
-		frame_style.content_margin_bottom = 0.0
-		frame.add_theme_stylebox_override("panel", frame_style)
-		_root.add_child(frame)
+		outer_style.content_margin_left = 0.0
+		outer_style.content_margin_right = 0.0
+		outer_style.content_margin_top = 0.0
+		outer_style.content_margin_bottom = 0.0
+		outer_frame.add_theme_stylebox_override("panel", outer_style)
+		_root.add_child(outer_frame)
+
+		var inner_frame := Panel.new()
+		inner_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		inner_frame.offset_left = 4.0
+		inner_frame.offset_top = 4.0
+		inner_frame.offset_right = -4.0
+		inner_frame.offset_bottom = -4.0
+		var inner_style := UITheme.style_box(
+			Color(0.0, 0.0, 0.0, 0.0),
+			Color(GameConfig.PLAYER_COLORS[player_id], 0.78),
+			2,
+			11
+		)
+		inner_style.content_margin_left = 0.0
+		inner_style.content_margin_right = 0.0
+		inner_style.content_margin_top = 0.0
+		inner_style.content_margin_bottom = 0.0
+		inner_frame.add_theme_stylebox_override("panel", inner_style)
+		outer_frame.add_child(inner_frame)
 
 	for player_id in GameConfig.PLAYER_COUNT:
 		var hud := PLAYER_HUD_SCENE.instantiate() as PlayerHUD
@@ -105,8 +125,19 @@ func _build() -> void:
 	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(top_center)
 
-	var top_panel := UITheme.make_panel(Color(0.025, 0.036, 0.048, 0.94), Color(0.24, 0.31, 0.38, 0.9))
-	top_panel.custom_minimum_size = Vector2(440.0, 70.0)
+	var top_panel := PanelContainer.new()
+	top_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var top_sb := UITheme.style_texture(
+		UITheme.PAPER_BANNER_TEX,
+		34.0, 20.0, 34.0, 20.0,
+		Color(0.24, 0.19, 0.16, 0.97)
+	)
+	top_sb.content_margin_left = 26.0
+	top_sb.content_margin_right = 26.0
+	top_sb.content_margin_top = 12.0
+	top_sb.content_margin_bottom = 12.0
+	top_panel.add_theme_stylebox_override("panel", top_sb)
+	top_panel.custom_minimum_size = Vector2(460.0, 74.0)
 	top_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_center.add_child(top_panel)
 
