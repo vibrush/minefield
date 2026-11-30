@@ -1,5 +1,20 @@
 extends Node2D
 
+const PLAYER_SPRITES := [
+	{
+		Vector2i.DOWN: preload("res://assets/sprites/mafia/Red_Idle_Front_Down.png"),
+		Vector2i.UP: preload("res://assets/sprites/mafia/Red_Idle_Back_Up.png"),
+		Vector2i.LEFT: preload("res://assets/sprites/mafia/Red_Idle_Left.png"),
+		Vector2i.RIGHT: preload("res://assets/sprites/mafia/Red_Idle_Right.png"),
+	},
+	{
+		Vector2i.DOWN: preload("res://assets/sprites/mafia/Blue_Idle_Front_Down.png"),
+		Vector2i.UP: preload("res://assets/sprites/mafia/Blue_Idle_Back_Up.png"),
+		Vector2i.LEFT: preload("res://assets/sprites/mafia/Blue_Idle_Left.png"),
+		Vector2i.RIGHT: preload("res://assets/sprites/mafia/Blue_Idle_Right.png"),
+	},
+]
+
 var arena_view
 
 func _draw() -> void:
@@ -77,37 +92,32 @@ func _draw_players() -> void:
 
 func _draw_player(player: PlayerState, is_self: bool) -> void:
 	var center := _cell_center(player.cell)
-	var alpha := 1.0 if is_self else 0.86
-	var shadow := Color(0.0, 0.0, 0.0, 0.35)
-	draw_circle(center + Vector2(0.0, 8.0), 18.0, shadow)
-	draw_circle(center, 18.0, Color(player.color, 0.16 * alpha))
-	draw_circle(center, 14.0, Color(player.color, alpha))
-	draw_circle(center, 10.0, Color(player.dark_color, alpha))
-	draw_arc(center, 14.0, 0.0, TAU, 28, Color(0.02, 0.03, 0.04, alpha), 2.0)
+	var alpha := 1.0 if is_self else 0.90
+	var shadow := Color(0.0, 0.0, 0.0, 0.38)
+	draw_circle(center + Vector2(0.0, 14.0), 14.0, shadow)
 
-	var direction := player.facing
-	var perpendicular := Vector2(-direction.y, direction.x)
-	var tip := center + Vector2(direction) * 26.0
-	var base_center := center + Vector2(direction) * 12.0
-	var arrow := PackedVector2Array([
-		tip,
-		base_center + perpendicular * 7.0,
-		base_center - perpendicular * 7.0,
-	])
-	draw_colored_polygon(arrow, Color(player.color, alpha))
+	var sprite_set: Dictionary = PLAYER_SPRITES[player.id % PLAYER_SPRITES.size()]
+	var texture: Texture2D = sprite_set.get(player.facing, sprite_set[Vector2i.DOWN])
+	var sprite_size := 48.0
+	var dest_rect := Rect2(
+		center - Vector2(sprite_size * 0.5, sprite_size * 0.56),
+		Vector2(sprite_size, sprite_size)
+	)
+	draw_texture_rect(texture, dest_rect, false, Color(1.0, 1.0, 1.0, alpha))
 
 	if is_self:
-		draw_arc(center, 21.0, 0.0, TAU, 32, Color(0.92, 0.96, 1.0, 0.7), 1.5)
+		draw_arc(center + Vector2(0.0, 12.0), 19.0, 0.0, TAU, 32, Color(player.color, 0.72), 1.5)
 	if player.respawn_protection > 0:
-		draw_arc(center, 24.0, 0.0, TAU, 36, Color(UITheme.CYAN, 0.85), 2.0)
-		draw_arc(center, 27.0, 0.0, TAU, 36, Color(UITheme.CYAN, 0.25), 1.0)
+		draw_arc(center, 25.0, 0.0, TAU, 36, Color(UITheme.CYAN, 0.85), 2.0)
+		draw_arc(center, 28.0, 0.0, TAU, 36, Color(UITheme.CYAN, 0.25), 1.0)
 
 	var font := ThemeDB.fallback_font
-	var text := str(player.id + 1)
-	var size := 13
+	var text := "P" + str(player.id + 1)
+	var size := 11
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
-	var draw_pos := center + Vector2(-text_size.x * 0.5, text_size.y * 0.32)
-	draw_string(font, draw_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.95, 0.97, 1.0, alpha))
+	var draw_pos := center + Vector2(-text_size.x * 0.5, -24.0)
+	draw_string_outline(font, draw_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0.0, 0.0, 0.0, 0.9 * alpha))
+	draw_string(font, draw_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(player.color, alpha))
 
 func _cell_center(cell: Vector2i) -> Vector2:
 	return Vector2(cell) * GameConfig.TILE_SIZE + Vector2.ONE * (GameConfig.TILE_SIZE * 0.5)

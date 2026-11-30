@@ -3,8 +3,12 @@ extends Node2D
 
 const FOG_SHADER := preload("res://shaders/fog_of_war.gdshader")
 const FOREGROUND_SCRIPT := preload("res://scripts/ui/arena_foreground.gd")
+const GRASS_TILESET := preload("res://assets/sprites/pixel_topdown/TX Tileset Grass.png")
+const STONE_TILESET := preload("res://assets/sprites/pixel_topdown/TX Tileset Stone Ground.png")
 const TILE := GameConfig.TILE_SIZE
 const CAMERA_VERTICAL_MARGIN := 140.0
+const SOURCE_TILE := 32.0
+const STONE_SAFE_SRC := Rect2(96.0, 96.0, 32.0, 32.0)
 
 const NUMBER_COLORS: Array[Color] = [
 	Color(0.44, 0.51, 0.58),
@@ -33,6 +37,7 @@ var _shake_remaining := 0.0
 var _shake_strength := 0.0
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ensure_layers()
 	set_process(true)
 
@@ -43,7 +48,7 @@ func _ensure_layers() -> void:
 	_fog_sprite = Sprite2D.new()
 	_fog_sprite.centered = false
 	_fog_sprite.z_index = 10
-	_fog_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_fog_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var material := ShaderMaterial.new()
 	material.shader = FOG_SHADER
 	_fog_sprite.material = material
@@ -51,6 +56,7 @@ func _ensure_layers() -> void:
 
 	_foreground = FOREGROUND_SCRIPT.new()
 	_foreground.z_index = 20
+	_foreground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_foreground.arena_view = self
 	add_child(_foreground)
 
@@ -196,23 +202,21 @@ func _draw() -> void:
 
 func _draw_covered_tile(rect: Rect2, index: int) -> void:
 	var variation := BombGenerator.dark_tile_variation(index * 31 + board.match_seed)
-	var base := Color("#222b34").darkened(variation * 0.10)
-	draw_rect(rect, base, true)
-	draw_line(rect.position + Vector2(1.0, 1.0), Vector2(rect.end.x - 1.0, rect.position.y + 1.0), Color(0.42, 0.5, 0.58, 0.10), 1.0)
-	draw_line(rect.position + Vector2(1.0, 1.0), Vector2(rect.position.x + 1.0, rect.end.y - 1.0), Color(0.42, 0.5, 0.58, 0.10), 1.0)
-	draw_line(Vector2(rect.position.x + 1.0, rect.end.y - 1.0), Vector2(rect.end.x - 1.0, rect.end.y - 1.0), Color(0.0, 0.0, 0.0, 0.35), 1.0)
-	draw_line(Vector2(rect.end.x - 1.0, rect.position.y + 1.0), Vector2(rect.end.x - 1.0, rect.end.y - 1.0), Color(0.0, 0.0, 0.0, 0.35), 1.0)
-	if variation > 0.78:
-		draw_circle(rect.position + Vector2(14.0, 38.0), 1.4, Color(0.4, 0.47, 0.54, 0.24))
+	var variant_id := clampi(int(variation * 16.0), 0, 15)
+	var src_x := float(variant_id % 4) * SOURCE_TILE
+	var src_y := float(variant_id / 4) * SOURCE_TILE
+	var src_rect := Rect2(src_x, src_y, SOURCE_TILE, SOURCE_TILE)
+	var tint := Color(0.84, 0.88, 0.82).darkened(variation * 0.14)
+	draw_texture_rect_region(GRASS_TILESET, rect, src_rect, tint)
+	draw_rect(rect, Color(0.05, 0.08, 0.05, 0.35), false, 1.0)
 
 func _draw_safe_tile(rect: Rect2, index: int) -> void:
-	draw_rect(rect, Color("#111820"), true)
-	draw_rect(rect.grow(-3.0), Color("#141d26"), true)
-	draw_line(Vector2(rect.position.x + 3.0, rect.end.y - 3.0), Vector2(rect.end.x - 3.0, rect.end.y - 3.0), Color(0.0, 0.0, 0.0, 0.3), 1.0)
+	draw_texture_rect_region(STONE_TILESET, rect, STONE_SAFE_SRC, Color(0.58, 0.60, 0.62))
+	draw_rect(rect, Color(0.06, 0.08, 0.10, 0.45), false, 1.0)
 	var number := board.adjacent_bomb_count(index)
 	var center := rect.get_center()
 	if number == 0:
-		draw_circle(center, 2.8, Color(0.36, 0.44, 0.52, 0.72))
+		draw_circle(center, 2.8, Color(0.32, 0.38, 0.44, 0.72))
 		return
 	var font := ThemeDB.fallback_font
 	var text := str(number)
@@ -223,12 +227,12 @@ func _draw_safe_tile(rect: Rect2, index: int) -> void:
 		center.y + text_size.y * 0.34
 	)
 	var color := NUMBER_COLORS[clampi(number, 0, NUMBER_COLORS.size() - 1)]
+	draw_string_outline(font, draw_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(0.04, 0.05, 0.06, 0.9))
 	draw_string(font, draw_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 func _draw_bomb_tile(rect: Rect2, _index: int) -> void:
-	draw_rect(rect, Color("#231012"), true)
-	draw_rect(rect.grow(-3.0), Color("#2d1416"), true)
-	draw_rect(rect, Color(1.0, 0.22, 0.16, 0.28), false, 1.0)
+	draw_texture_rect_region(STONE_TILESET, rect, STONE_SAFE_SRC, Color(0.62, 0.28, 0.28))
+	draw_rect(rect, Color(1.0, 0.22, 0.16, 0.42), false, 1.5)
 	var center := rect.get_center()
 	draw_circle(center + Vector2(0.0, 3.0), 14.0, Color("#050708"))
 	draw_circle(center + Vector2(0.0, 3.0), 11.0, Color("#1b2026"))
