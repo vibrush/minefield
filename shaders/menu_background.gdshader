@@ -31,26 +31,26 @@ float fbm(vec2 p) {
 
 void fragment() {
 	vec2 uv = UV;
-	vec3 base = mix(vec3(0.012, 0.017, 0.024), vec3(0.030, 0.042, 0.055), smoothstep(0.0, 1.0, uv.y));
-	base *= 1.0 - smoothstep(0.35, 1.0, uv.y) * 0.30;
+	vec3 base = mix(vec3(0.024, 0.020, 0.018), vec3(0.042, 0.036, 0.030), smoothstep(0.0, 1.0, uv.y));
 
-	vec2 grid_uv = uv * vec2(34.0, 19.0);
-	vec2 grid_dist = abs(fract(grid_uv) - 0.5);
-	float grid_line = smoothstep(0.478, 0.5, max(grid_dist.x, grid_dist.y));
-	base += vec3(0.035, 0.052, 0.062) * grid_line * (0.35 + 0.65 * uv.y);
+	float drift = TIME * 0.018;
+	float smoke_a = fbm(uv * vec2(5.5, 3.8) + vec2(drift, -drift * 0.6));
+	float smoke_b = fbm(uv * vec2(10.0, 6.5) - vec2(drift * 1.2, drift * 0.45));
+	float smoke = smoothstep(0.32, 0.86, mix(smoke_a, smoke_b, 0.4));
+	base += vec3(0.055, 0.044, 0.034) * smoke * 0.55;
 
-	float drift = TIME * 0.022;
-	float smoke = fbm(uv * vec2(7.0, 4.5) + vec2(drift, -drift * 0.65));
-	smoke = smoothstep(0.35, 0.85, smoke);
-	base += vec3(0.045, 0.052, 0.058) * smoke * 0.42;
+	// Warm ember glow behind the title block (left)
+	float ember_glow = exp(-length((uv - vec2(0.24, 0.34)) * vec2(1.35, 1.55)) * 2.4);
+	base += vec3(0.835, 0.224, 0.0) * ember_glow * 0.14;
 
-	float glow = exp(-length((uv - vec2(0.78, 0.22)) * vec2(1.05, 1.6)) * 2.8);
-	base += vec3(0.255, 0.145, 0.045) * glow * 0.24;
+	// Subtle moss glow behind the live pixel-art board preview (right)
+	float moss_glow = exp(-length((uv - vec2(0.76, 0.50)) * vec2(1.25, 1.30)) * 2.1);
+	base += vec3(0.11, 0.22, 0.09) * moss_glow * 0.24;
+	base += vec3(0.835, 0.224, 0.0) * exp(-length((uv - vec2(0.75, 0.50)) * vec2(1.7, 1.7)) * 3.0) * 0.07;
 
-	float vignette = smoothstep(0.35, 0.95, length((uv - 0.5) * vec2(1.22, 1.0)));
-	base *= 1.0 - vignette * 0.72;
+	// Soft atmospheric vignette framing the composition
+	float vignette = smoothstep(0.38, 1.02, length((uv - 0.5) * vec2(1.18, 1.0)));
+	base *= 1.0 - vignette * 0.68;
 
-	float scan = sin(uv.y * 720.0) * 0.0035;
-	base += scan;
 	COLOR = vec4(base, 1.0);
 }

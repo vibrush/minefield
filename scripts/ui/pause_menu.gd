@@ -51,40 +51,36 @@ func _build() -> void:
 	layout.add_theme_constant_override("separation", 12)
 	panel.add_child(layout)
 
-	var title := UITheme.make_header("OPERATION PAUSED", 30, UITheme.ACCENT)
+	var title := UITheme.make_header("PAUSED", 30, UITheme.TERTIARY)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(title)
 
-	var subtitle := UITheme.make_label("TACTICAL FEED SUSPENDED", 12, UITheme.MUTED)
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	layout.add_child(subtitle)
-
-	layout.add_child(UITheme.make_spacer(10.0))
+	layout.add_child(UITheme.make_spacer(6.0))
 	layout.add_child(UITheme.make_separator(UITheme.BORDER, 1.0))
-	layout.add_child(UITheme.make_spacer(10.0))
+	layout.add_child(UITheme.make_spacer(8.0))
 
-	_resume_button = UITheme.make_button("RESUME OPERATION", 330.0)
+	_resume_button = UITheme.make_button("RESUME", 310.0, UITheme.ACCENT)
 	_resume_button.pressed.connect(func() -> void: resume_pressed.emit())
 	_bind_click(_resume_button)
 	layout.add_child(_resume_button)
 
-	var restart := UITheme.make_button("RESTART MATCH", 330.0)
+	var restart := UITheme.make_button("RESTART MATCH", 310.0, UITheme.TERTIARY)
 	restart.pressed.connect(func() -> void: restart_pressed.emit())
 	_bind_click(restart)
 	layout.add_child(restart)
 
-	var menu := UITheme.make_button("ABORT TO MAIN MENU", 330.0)
+	var menu := UITheme.make_button("MAIN MENU", 310.0, UITheme.TERTIARY)
 	menu.pressed.connect(func() -> void: menu_pressed.emit())
 	_bind_click(menu)
 	layout.add_child(menu)
 
-	var quit := UITheme.make_button("QUIT GAME", 330.0, UITheme.DANGER)
+	var quit := UITheme.make_button("QUIT GAME", 310.0, UITheme.DANGER)
 	quit.pressed.connect(func() -> void: quit_pressed.emit())
 	_bind_click(quit)
 	layout.add_child(quit)
 
-	layout.add_child(UITheme.make_spacer(10.0))
-	var hint := UITheme.make_label("ESC TO RESUME", 11, UITheme.DIM)
+	layout.add_child(UITheme.make_spacer(6.0))
+	var hint := UITheme.make_label("Press Esc to resume", 12, UITheme.DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(hint)
 

@@ -25,6 +25,7 @@ const BTN_NORMAL_TEX := preload("res://assets/ui/paper/Sprites/Content/4 Buttons
 const BTN_HOVER_TEX := preload("res://assets/ui/paper/Sprites/Content/4 Buttons/1.png")
 
 static var _cached_font: Font
+static var _cached_body_font: Font
 
 static func get_font() -> Font:
 	if _cached_font != null:
@@ -35,15 +36,29 @@ static func get_font() -> Font:
 			_cached_font = loaded
 			return _cached_font
 	var sys := SystemFont.new()
-	sys.font_names = PackedStringArray(["Georgia", "Palatino Linotype", "Book Antiqua", "Consolas"])
+	sys.font_names = PackedStringArray(["Georgia", "Palatino Linotype", "Book Antiqua", "Times New Roman"])
 	sys.font_weight = 700
 	_cached_font = sys
 	return _cached_font
 
+static func get_body_font() -> Font:
+	if _cached_body_font != null:
+		return _cached_body_font
+	if ResourceLoader.exists(CUSTOM_FONT_PATH):
+		var loaded := load(CUSTOM_FONT_PATH) as Font
+		if loaded != null:
+			_cached_body_font = loaded
+			return _cached_body_font
+	var sys := SystemFont.new()
+	sys.font_names = PackedStringArray(["Segoe UI", "Trebuchet MS", "Liberation Sans", "Arial"])
+	sys.font_weight = 600
+	_cached_body_font = sys
+	return _cached_body_font
+
 static func base_theme() -> Theme:
 	var result := Theme.new()
-	result.default_font = get_font()
-	result.default_font_size = 17
+	result.default_font = get_body_font()
+	result.default_font_size = 15
 	return result
 
 static func style_box(
@@ -90,20 +105,34 @@ static func style_texture(
 	sb.content_margin_bottom = 12.0
 	return sb
 
-static func make_label(text_value: String, font_size: int = 17, color_value: Color = TEXT) -> Label:
+static func _outline_for_size(font_size: int) -> int:
+	if font_size <= 12:
+		return 1
+	if font_size <= 18:
+		return 2
+	if font_size <= 30:
+		return 3
+	return 5
+
+static func make_label(
+	text_value: String,
+	font_size: int = 15,
+	color_value: Color = TEXT,
+	use_display_font: bool = false
+) -> Label:
 	var label := Label.new()
 	label.text = text_value
-	label.add_theme_font_override("font", get_font())
+	label.add_theme_font_override("font", get_font() if use_display_font else get_body_font())
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color_value)
-	label.add_theme_color_override("font_outline_color", Color(0.04, 0.025, 0.015, 0.96))
-	label.add_theme_constant_override("outline_size", 5)
+	label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.015, 0.88))
+	label.add_theme_constant_override("outline_size", _outline_for_size(font_size))
 	return label
 
 static func make_header(text_value: String, font_size: int = 24, color_value: Color = ACCENT) -> Label:
-	var label := make_label(text_value, font_size, color_value)
-	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	label.add_theme_constant_override("outline_size", 6)
+	var label := make_label(text_value, font_size, color_value, true)
+	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	label.add_theme_constant_override("outline_size", _outline_for_size(font_size) + 1)
 	return label
 
 static func make_button(
@@ -114,40 +143,56 @@ static func make_button(
 	var button := Button.new()
 	button.text = text_value
 	button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	button.custom_minimum_size = Vector2(min_width, 52.0)
+	button.custom_minimum_size = Vector2(min_width, 50.0)
 	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_override("font", get_font())
-	button.add_theme_font_size_override("font_size", 18)
-	button.add_theme_color_override("font_color", INK_DARK)
-	button.add_theme_color_override("font_hover_color", INK_HOVER)
-	button.add_theme_color_override("font_pressed_color", Color("#140d09"))
-	button.add_theme_color_override("font_focus_color", INK_HOVER)
-	button.add_theme_color_override("font_disabled_color", Color(0.35, 0.28, 0.24, 0.7))
+	button.add_theme_font_size_override("font_size", 17)
 
-	var normal := style_texture(BTN_NORMAL_TEX, 18.0, 8.0, 24.0, 8.0, Color(0.95, 0.90, 0.85))
-	normal.content_margin_left = 34.0
-	normal.content_margin_right = 34.0
-	var hover := style_texture(BTN_HOVER_TEX, 18.0, 8.0, 24.0, 8.0, Color(1.22, 0.88, 0.62))
-	hover.content_margin_left = 34.0
-	hover.content_margin_right = 34.0
-	hover.expand_margin_left = 6.0
-	hover.expand_margin_right = 6.0
+	var normal_tint := Color(0.86, 0.82, 0.77)
+	var hover_tint := Color(1.08, 0.92, 0.74)
+	var pressed_tint := Color(0.76, 0.56, 0.40)
+	var hover_ink := INK_HOVER
+
+	if accent_color == ACCENT:
+		normal_tint = Color(1.0, 0.90, 0.76)
+		hover_tint = Color(1.20, 0.84, 0.54)
+		pressed_tint = Color(0.88, 0.46, 0.22)
+	elif accent_color == DANGER:
+		normal_tint = Color(0.78, 0.70, 0.68)
+		hover_tint = Color(1.12, 0.66, 0.58)
+		pressed_tint = Color(0.84, 0.34, 0.28)
+		hover_ink = Color("#6e1008")
+
+	button.add_theme_color_override("font_color", INK_DARK)
+	button.add_theme_color_override("font_hover_color", hover_ink)
+	button.add_theme_color_override("font_pressed_color", Color("#140d09"))
+	button.add_theme_color_override("font_focus_color", hover_ink)
+	button.add_theme_color_override("font_disabled_color", Color(0.35, 0.28, 0.24, 0.65))
+
+	var normal := style_texture(BTN_NORMAL_TEX, 18.0, 8.0, 24.0, 8.0, normal_tint)
+	normal.content_margin_left = 30.0
+	normal.content_margin_right = 32.0
+	var hover := style_texture(BTN_HOVER_TEX, 18.0, 8.0, 24.0, 8.0, hover_tint)
+	hover.content_margin_left = 30.0
+	hover.content_margin_right = 32.0
+	hover.expand_margin_left = 5.0
+	hover.expand_margin_right = 5.0
 	hover.expand_margin_top = 2.0
 	hover.expand_margin_bottom = 2.0
-	var pressed := style_texture(BTN_HOVER_TEX, 18.0, 8.0, 24.0, 8.0, Color(0.88, 0.45, 0.22))
-	pressed.content_margin_left = 34.0
-	pressed.content_margin_right = 34.0
-	var focus := style_texture(BTN_HOVER_TEX, 18.0, 8.0, 24.0, 8.0, Color(1.18, 0.84, 0.56))
-	focus.content_margin_left = 34.0
-	focus.content_margin_right = 34.0
-	focus.expand_margin_left = 6.0
-	focus.expand_margin_right = 6.0
+	var pressed := style_texture(BTN_HOVER_TEX, 18.0, 8.0, 24.0, 8.0, pressed_tint)
+	pressed.content_margin_left = 30.0
+	pressed.content_margin_right = 32.0
+	var focus := style_texture(BTN_HOVER_TEX, 18.0, 8.0, 24.0, 8.0, hover_tint.lerp(normal_tint, 0.15))
+	focus.content_margin_left = 30.0
+	focus.content_margin_right = 32.0
+	focus.expand_margin_left = 5.0
+	focus.expand_margin_right = 5.0
 	focus.expand_margin_top = 2.0
 	focus.expand_margin_bottom = 2.0
-	var disabled := style_texture(BTN_NORMAL_TEX, 18.0, 8.0, 24.0, 8.0, Color(0.62, 0.58, 0.54, 0.75))
-	disabled.content_margin_left = 34.0
-	disabled.content_margin_right = 34.0
+	var disabled := style_texture(BTN_NORMAL_TEX, 18.0, 8.0, 24.0, 8.0, Color(0.58, 0.54, 0.50, 0.7))
+	disabled.content_margin_left = 30.0
+	disabled.content_margin_right = 32.0
 
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
@@ -156,21 +201,25 @@ static func make_button(
 	button.add_theme_stylebox_override("disabled", disabled)
 	return button
 
-static func make_small_button(text_value: String, min_width: float = 130.0) -> Button:
-	var button := make_button(text_value, min_width)
+static func make_small_button(
+	text_value: String,
+	min_width: float = 130.0,
+	accent_color: Color = TERTIARY
+) -> Button:
+	var button := make_button(text_value, min_width, accent_color)
 	button.custom_minimum_size.y = 38.0
-	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_font_size_override("font_size", 14)
 	return button
 
 static func make_panel(color_value: Color = PANEL, _border_color: Color = BORDER, _corner_radius: int = 14) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var tint := Color(0.22, 0.18, 0.16, clampf(color_value.a, 0.88, 0.98))
+	var tint := Color(0.22, 0.18, 0.15, clampf(color_value.a, 0.90, 0.98))
 	var sb := style_texture(PAPER_PANEL_TEX, 38.0, 34.0, 38.0, 34.0, tint)
-	sb.content_margin_left = 24.0
-	sb.content_margin_right = 24.0
-	sb.content_margin_top = 18.0
-	sb.content_margin_bottom = 18.0
+	sb.content_margin_left = 26.0
+	sb.content_margin_right = 26.0
+	sb.content_margin_top = 20.0
+	sb.content_margin_bottom = 20.0
 	panel.add_theme_stylebox_override("panel", sb)
 	return panel
 

@@ -100,17 +100,17 @@ func _build() -> void:
 		var hud := PLAYER_HUD_SCENE.instantiate() as PlayerHUD
 		hud.anchor_top = 0.0
 		hud.anchor_bottom = 0.0
-		hud.offset_top = 14.0
-		hud.offset_bottom = 162.0
+		hud.offset_top = 12.0
+		hud.offset_bottom = 148.0
 		if player_id == 0:
 			hud.anchor_left = 0.0
 			hud.anchor_right = 0.0
 			hud.offset_left = 14.0
-			hud.offset_right = 336.0
+			hud.offset_right = 342.0
 		else:
 			hud.anchor_left = 1.0
 			hud.anchor_right = 1.0
-			hud.offset_left = -336.0
+			hud.offset_left = -342.0
 			hud.offset_right = -14.0
 		_root.add_child(hud)
 		_player_huds.append(hud)
@@ -118,61 +118,65 @@ func _build() -> void:
 	var top_center := CenterContainer.new()
 	top_center.anchor_left = 0.5
 	top_center.anchor_right = 0.5
-	top_center.offset_left = -230.0
-	top_center.offset_right = 230.0
-	top_center.offset_top = 10.0
-	top_center.offset_bottom = 86.0
+	top_center.offset_left = -205.0
+	top_center.offset_right = 205.0
+	top_center.offset_top = 12.0
+	top_center.offset_bottom = 96.0
 	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(top_center)
 
 	var top_panel := PanelContainer.new()
 	top_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var top_sb := UITheme.style_texture(
-		UITheme.PAPER_BANNER_TEX,
-		34.0, 20.0, 34.0, 20.0,
-		Color(0.24, 0.19, 0.16, 0.97)
+		UITheme.PAPER_PANEL_TEX,
+		34.0, 26.0, 34.0, 26.0,
+		Color(0.23, 0.18, 0.15, 0.96)
 	)
-	top_sb.content_margin_left = 26.0
-	top_sb.content_margin_right = 26.0
+	top_sb.content_margin_left = 28.0
+	top_sb.content_margin_right = 28.0
 	top_sb.content_margin_top = 12.0
 	top_sb.content_margin_bottom = 12.0
 	top_panel.add_theme_stylebox_override("panel", top_sb)
-	top_panel.custom_minimum_size = Vector2(460.0, 74.0)
+	top_panel.custom_minimum_size = Vector2(396.0, 82.0)
 	top_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_center.add_child(top_panel)
 
 	var top_layout := HBoxContainer.new()
+	top_layout.alignment = BoxContainer.ALIGNMENT_CENTER
 	top_layout.add_theme_constant_override("separation", 18)
 	top_layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_panel.add_child(top_layout)
 
 	var left_info := VBoxContainer.new()
 	left_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_info.add_theme_constant_override("separation", 1)
+	left_info.alignment = BoxContainer.ALIGNMENT_CENTER
+	left_info.add_theme_constant_override("separation", 2)
 	top_layout.add_child(left_info)
-	_difficulty_label = UITheme.make_label("OPERATION // MEDIUM", 13, UITheme.ACCENT)
+	_difficulty_label = UITheme.make_label("CLASSIC · MEDIUM", 12, UITheme.TERTIARY, true)
 	left_info.add_child(_difficulty_label)
-	_arena_label = UITheme.make_label("16 × 16 // 40 MINES", 10, UITheme.MUTED)
+	_arena_label = UITheme.make_label("16 × 16 · 40 MINES", 11, UITheme.MUTED)
 	left_info.add_child(_arena_label)
 
 	var timer_box := VBoxContainer.new()
+	timer_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	timer_box.add_theme_constant_override("separation", 0)
 	top_layout.add_child(timer_box)
-	_timer_caption = UITheme.make_label("TIME", 9, UITheme.MUTED)
+	_timer_caption = UITheme.make_label("TIME", 10, UITheme.DIM)
 	_timer_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	timer_box.add_child(_timer_caption)
-	_timer_label = UITheme.make_label("05:00", 28, UITheme.ACCENT)
+	_timer_label = UITheme.make_label("05:00", 26, UITheme.TEXT, true)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	timer_box.add_child(_timer_label)
 
 	var right_info := VBoxContainer.new()
 	right_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_info.add_theme_constant_override("separation", 1)
+	right_info.alignment = BoxContainer.ALIGNMENT_CENTER
+	right_info.add_theme_constant_override("separation", 2)
 	top_layout.add_child(right_info)
-	var status_caption := UITheme.make_label("STATUS", 9, UITheme.MUTED)
+	var status_caption := UITheme.make_label("MATCH", 10, UITheme.DIM)
 	status_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right_info.add_child(status_caption)
-	_status_label = UITheme.make_label("LIVE", 13, UITheme.SUCCESS)
+	_status_label = UITheme.make_label("LIVE", 13, UITheme.SUCCESS, true)
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right_info.add_child(_status_label)
 
@@ -219,8 +223,8 @@ func setup(
 ) -> void:
 	_score_manager = score_manager
 	_difficulty = difficulty
-	_difficulty_label.text = "OPERATION // %s" % difficulty.display_name
-	_arena_label.text = "%s // %d MINES" % [difficulty.arena_text(), difficulty.bomb_count]
+	_difficulty_label.text = "CLASSIC · %s" % difficulty.display_name
+	_arena_label.text = "%s · %d MINES" % [difficulty.arena_text(), difficulty.bomb_count]
 	for player_id in _player_huds.size():
 		_player_huds[player_id].setup(players[player_id], score_manager)
 	refresh_players()
@@ -248,11 +252,11 @@ func set_timer(remaining_seconds: float) -> void:
 	_timer_label.text = "%02d:%02d" % [minutes, remainder]
 	_timer_label.add_theme_color_override(
 		"font_color",
-		UITheme.DANGER if seconds <= 30 else UITheme.ACCENT
+		UITheme.DANGER if seconds <= 30 else UITheme.TEXT
 	)
 	_timer_caption.add_theme_color_override(
 		"font_color",
-		UITheme.DANGER if seconds <= 30 else UITheme.MUTED
+		UITheme.DANGER if seconds <= 30 else UITheme.DIM
 	)
 
 func set_match_status(text_value: String, color_value: Color = UITheme.SUCCESS) -> void:

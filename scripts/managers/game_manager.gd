@@ -69,8 +69,8 @@ func _start_match() -> void:
 	remaining_time = float(difficulty.duration_seconds)
 	hud.set_timer(remaining_time)
 	hud.set_match_status("LIVE", UITheme.SUCCESS)
-	hud.announce(0, "SECTOR LIVE // FIND THE MINES", UITheme.ACCENT, 2.6)
-	hud.announce(1, "SECTOR LIVE // FIND THE MINES", UITheme.ACCENT, 2.6)
+	hud.announce(0, "FIND AND FLAG THE MINES", UITheme.TERTIARY, 2.4)
+	hud.announce(1, "FIND AND FLAG THE MINES", UITheme.TERTIARY, 2.4)
 	_refresh_views()
 	hud.refresh_players()
 	audio_manager.play_bgm(&"gameplay")
@@ -142,7 +142,7 @@ func apply_move_requests(requests: Dictionary) -> Dictionary:
 		var index := grid_manager.index_of(player.cell)
 		if grid_manager.is_bomb(index):
 			if grid_manager.has_flag(index):
-				hud.announce(player_id, "FLAGGED MINE // SAFE PASSAGE", UITheme.CYAN, 1.5)
+				hud.announce(player_id, "FLAGGED MINE · SAFE PASSAGE", UITheme.CYAN, 1.5)
 			else:
 				exploration_manager.mark_bomb_seen(player_id, index)
 				_play_explosion_in_views(index)
@@ -193,7 +193,7 @@ func perform_reveal(player_id: int) -> Dictionary:
 		if newly_revealed_count > 1:
 			hud.announce(
 				player_id,
-				"CLEAR ZONE // %d TILES MAPPED" % newly_revealed_count,
+				"CLEAR ZONE · %d TILES REVEALED" % newly_revealed_count,
 				UITheme.CYAN,
 				1.8
 			)
@@ -281,13 +281,11 @@ func _on_player_memory_changed(player_id: int) -> void:
 func _on_vision_changed(player_id: int) -> void:
 	_view_for(player_id).refresh()
 
-func _on_flag_changed(index: int, owner_id: int, placed: bool) -> void:
+func _on_flag_changed(index: int, _owner_id: int, placed: bool) -> void:
 	_refresh_views()
 	hud.refresh_players()
 	if index >= 0:
 		audio_manager.play(&"flag", 0.0, 1.0 if placed else 0.88)
-		if placed:
-			_view_for(owner_id).trigger_damage_shake(2.0)
 
 func _on_action_rejected(player_id: int, reason: StringName) -> void:
 	var messages := {
@@ -304,10 +302,10 @@ func _on_player_damaged(player_id: int, lives_remaining: int, cause: HealthManag
 	audio_manager.play(&"damage", 2.0, 0.92 + 0.05 * player_id)
 	_view_for(player_id).trigger_damage_shake(8.0)
 	hud.flash_player(player_id)
-	var cause_text := "MINE REVEALED" if cause == HealthManager.DamageCause.REVEAL_BOMB else "MINE TRIGGERED"
+	var cause_text := "MINE REVEALED" if cause == HealthManager.DamageCause.REVEAL_BOMB else "STEPPED ON MINE"
 	hud.announce(
 		player_id,
-		"%s // %d %s LEFT" % [cause_text, lives_remaining, "LIFE" if lives_remaining == 1 else "LIVES"],
+		"%s · %d %s LEFT" % [cause_text, lives_remaining, "LIFE" if lives_remaining == 1 else "LIVES"],
 		UITheme.DANGER,
 		2.4
 	)
@@ -328,7 +326,7 @@ func _on_player_eliminated(player_id: int) -> void:
 	respawn_manager.schedule(player_id)
 	_controller_for(player_id).set_enabled(false)
 	hud.flash_player(player_id, UITheme.DANGER, 0.4)
-	hud.announce(player_id, "OPERATOR DOWN // RESPAWNING", UITheme.DANGER, 2.6)
+	hud.announce(player_id, "ELIMINATED · FLAGS CLEARED", UITheme.DANGER, 2.6)
 	hud.refresh_players()
 	_refresh_views()
 
@@ -341,7 +339,7 @@ func _on_player_respawned(player_id: int, _cell: Vector2i) -> void:
 	_controller_for(player_id).set_enabled(true)
 	_view_for(player_id).snap_camera()
 	audio_manager.play(&"respawn", 0.0)
-	hud.announce(player_id, "BACK ONLINE // SHIELD READY", UITheme.CYAN, 2.4)
+	hud.announce(player_id, "RESPAWNED · REVEAL SHIELD READY", UITheme.CYAN, 2.4)
 	hud.refresh_players()
 	_refresh_views()
 

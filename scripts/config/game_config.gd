@@ -16,10 +16,10 @@ const FLAG_OWNER_NONE := -1
 
 const PLAYER_NAMES := ["PLAYER 1", "PLAYER 2"]
 const PLAYER_COLORS := [
-	Color("#ffb454"),
+	Color("#ff6b4a"),
 	Color("#6fe3ff"),
 ]
 const PLAYER_DARK_COLORS := [
-	Color("#7a4f1d"),
+	Color("#7a2717"),
 	Color("#245f73"),
 ]

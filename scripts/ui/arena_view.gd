@@ -5,10 +5,13 @@ const FOG_SHADER := preload("res://shaders/fog_of_war.gdshader")
 const FOREGROUND_SCRIPT := preload("res://scripts/ui/arena_foreground.gd")
 const GRASS_TILESET := preload("res://assets/sprites/pixel_topdown/TX Tileset Grass.png")
 const STONE_TILESET := preload("res://assets/sprites/pixel_topdown/TX Tileset Stone Ground.png")
+const WALL_TILESET := preload("res://assets/sprites/pixel_topdown/TX Tileset Wall.png")
 const TILE := GameConfig.TILE_SIZE
 const CAMERA_VERTICAL_MARGIN := 140.0
 const SOURCE_TILE := 32.0
 const STONE_SAFE_SRC := Rect2(96.0, 96.0, 32.0, 32.0)
+const WALL_CAP_SRC := Rect2(64.0, 192.0, 32.0, 32.0)
+const WALL_BODY_SRC := Rect2(64.0, 224.0, 32.0, 32.0)
 
 const NUMBER_COLORS: Array[Color] = [
 	Color(0.44, 0.51, 0.58),
@@ -169,17 +172,9 @@ func _draw() -> void:
 	var arena_height := board.rows * TILE
 	var arena_rect := Rect2(0.0, 0.0, arena_width, arena_height)
 
-	draw_rect(Rect2(-TILE * 6, -TILE * 6, arena_width + TILE * 12, arena_height + TILE * 12), Color("#040608"))
-	for line_index in range(-4, board.columns + 5):
-		var x := line_index * TILE
-		draw_line(Vector2(x, -TILE * 5), Vector2(x, arena_height + TILE * 5), Color(0.16, 0.2, 0.24, 0.10), 1.0)
-	for line_index in range(-4, board.rows + 5):
-		var y := line_index * TILE
-		draw_line(Vector2(-TILE * 5, y), Vector2(arena_width + TILE * 5, y), Color(0.16, 0.2, 0.24, 0.10), 1.0)
-
-	draw_rect(arena_rect.grow(14.0), Color("#0b0f14"), true)
-	draw_rect(arena_rect.grow(7.0), Color("#151c24"), true)
-	draw_rect(arena_rect, Color("#0e131a"), true)
+	draw_rect(Rect2(-TILE * 6, -TILE * 6, arena_width + TILE * 12, arena_height + TILE * 12), Color("#070807"))
+	_draw_perimeter_walls(arena_width, arena_height)
+	draw_rect(arena_rect, Color("#0d110c"), true)
 
 	var viewed_player: PlayerState = players[player_id]
 	for y in board.rows:
@@ -188,7 +183,7 @@ func _draw() -> void:
 			var rect := Rect2(x * TILE + 1.0, y * TILE + 1.0, TILE - 2.0, TILE - 2.0)
 			var visible := fog.is_visible(player_id, index)
 			if not visible:
-				draw_rect(rect, Color("#080c11"), true)
+				draw_rect(rect, Color("#080a08"), true)
 				continue
 			if board.is_bomb(index) and exploration.is_bomb_seen(player_id, index):
 				_draw_bomb_tile(rect, index)
@@ -197,8 +192,21 @@ func _draw() -> void:
 			else:
 				_draw_covered_tile(rect, index)
 
-	draw_rect(arena_rect, Color(viewed_player.color, 0.35), false, 3.0)
-	draw_rect(arena_rect.grow(3.0), Color(viewed_player.color, 0.12), false, 1.0)
+	draw_rect(arena_rect, Color(viewed_player.color, 0.42), false, 2.5)
+
+func _draw_perimeter_walls(arena_width: float, arena_height: float) -> void:
+	var wall_tint := Color(0.56, 0.54, 0.50)
+	var wall_shadow := Color(0.38, 0.36, 0.34)
+	for x in range(-1, board.columns + 1):
+		var top_rect := Rect2(x * TILE, -TILE, TILE, TILE)
+		draw_texture_rect_region(WALL_TILESET, top_rect, WALL_CAP_SRC, wall_tint)
+		var bot_rect := Rect2(x * TILE, arena_height, TILE, TILE)
+		draw_texture_rect_region(WALL_TILESET, bot_rect, WALL_BODY_SRC, wall_shadow)
+	for y in range(0, board.rows):
+		var left_rect := Rect2(-TILE, y * TILE, TILE, TILE)
+		draw_texture_rect_region(WALL_TILESET, left_rect, WALL_BODY_SRC, wall_shadow)
+		var right_rect := Rect2(arena_width, y * TILE, TILE, TILE)
+		draw_texture_rect_region(WALL_TILESET, right_rect, WALL_BODY_SRC, wall_shadow)
 
 func _draw_covered_tile(rect: Rect2, index: int) -> void:
 	var variation := BombGenerator.dark_tile_variation(index * 31 + board.match_seed)

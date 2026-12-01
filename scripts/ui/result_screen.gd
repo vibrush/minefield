@@ -52,11 +52,7 @@ func _build() -> void:
 	layout.add_theme_constant_override("separation", 12)
 	panel.add_child(layout)
 
-	var kicker := UITheme.make_label("SECTOR REPORT // FINAL", 12, UITheme.MUTED)
-	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	layout.add_child(kicker)
-
-	_winner_label = UITheme.make_header("MATCH COMPLETE", 42, UITheme.ACCENT)
+	_winner_label = UITheme.make_header("MATCH COMPLETE", 40, UITheme.TERTIARY)
 	_winner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(_winner_label)
 
@@ -103,19 +99,20 @@ func _make_player_card(player_id: int) -> Dictionary:
 	panel.add_child(layout)
 
 	var name_label := UITheme.make_label(
-		"P%d // %s" % [player_id + 1, GameConfig.PLAYER_NAMES[player_id]],
-		15,
-		GameConfig.PLAYER_COLORS[player_id]
+		GameConfig.PLAYER_NAMES[player_id],
+		16,
+		GameConfig.PLAYER_COLORS[player_id],
+		true
 	)
 	layout.add_child(name_label)
 
-	var score_label := UITheme.make_label("0", 46, UITheme.TEXT)
+	var score_label := UITheme.make_label("0", 46, UITheme.TEXT, true)
 	layout.add_child(score_label)
 
-	var detail_label := UITheme.make_label("CORRECT FLAGS", 11, UITheme.MUTED)
+	var detail_label := UITheme.make_label("CORRECT MINE FLAGS", 11, UITheme.MUTED)
 	layout.add_child(detail_label)
 
-	var stat_label := UITheme.make_label("", 12, UITheme.MUTED)
+	var stat_label := UITheme.make_label("", 12, UITheme.DIM)
 	layout.add_child(stat_label)
 
 	return {
@@ -139,13 +136,13 @@ func show_result(data: Dictionary) -> void:
 		_winner_label.add_theme_color_override("font_color", GameConfig.PLAYER_COLORS[winner_id])
 
 	if difficulty != null:
-		_subtitle_label.text = "%s // %s // %d MINES" % [
+		_subtitle_label.text = "%s · %s · %d MINES" % [
 			difficulty.display_name,
 			difficulty.arena_text(),
 			difficulty.bomb_count,
 		]
 	else:
-		_subtitle_label.text = "MATCH COMPLETE"
+		_subtitle_label.text = "FINAL SCORE REVEALED"
 
 	for player_id in _player_cards.size():
 		var card := _player_cards[player_id]
@@ -157,7 +154,7 @@ func show_result(data: Dictionary) -> void:
 			GameConfig.PLAYER_COLORS[player_id] if player_id == winner_id else UITheme.TEXT
 		)
 		if player_id < stats.size():
-			stat_label.text = "BOMBS TRIGGERED %d  //  ELIMINATIONS %d" % [
+			stat_label.text = "Mines triggered: %d  ·  Eliminations: %d" % [
 				stats[player_id].get("bombs", 0),
 				stats[player_id].get("eliminations", 0),
 			]

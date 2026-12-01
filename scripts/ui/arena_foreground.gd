@@ -17,6 +17,7 @@ const PLAYER_SPRITES := [
 
 var arena_view
 var _pulse_time := 0.0
+var _visual_cells: Array[Vector2] = []
 
 func _ready() -> void:
 	set_process(true)
@@ -24,7 +25,24 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_pulse_time += delta
 	if arena_view != null and arena_view.board != null:
+		_update_visual_positions(delta)
 		queue_redraw()
+
+func _update_visual_positions(delta: float) -> void:
+	var count: int = arena_view.players.size()
+	if _visual_cells.size() != count:
+		_visual_cells.clear()
+		for player in arena_view.players:
+			_visual_cells.append(Vector2(player.cell))
+		return
+	var blend := 1.0 - exp(-18.0 * delta)
+	for i in count:
+		var target := Vector2(arena_view.players[i].cell)
+		# Snap immediately on respawn or large jump; lerp smoothly across adjacent grid steps
+		if _visual_cells[i].distance_to(target) > 2.2:
+			_visual_cells[i] = target
+		else:
+			_visual_cells[i] = _visual_cells[i].lerp(target, blend)
 
 func _draw() -> void:
 	if arena_view == null or arena_view.board == null:
@@ -80,16 +98,23 @@ func _draw_flags() -> void:
 		var center := _cell_center(arena_view.board.cell_of(index))
 		var alpha := 1.0 if visible else 0.55
 		var color: Color = arena_view.players[owner_id].color
+		var wave := sin(_pulse_time * 5.2 + float(index) * 0.7) * 1.8
 		var pole_bottom := center + Vector2(9.0, 15.0)
-		var pole_top := center + Vector2(9.0, -14.0)
-		draw_line(pole_bottom, pole_top, Color(0.78, 0.83, 0.87, alpha), 2.0)
+		var pole_top := center + Vector2(9.0, -15.0)
+		draw_circle(pole_bottom + Vector2(0.0, 1.5), 4.5, Color(0.0, 0.0, 0.0, 0.42 * alpha))
+		draw_line(pole_bottom, pole_top, Color(0.86, 0.82, 0.74, alpha), 2.5)
 		var pennant := PackedVector2Array([
 			pole_top,
-			pole_top + Vector2(0.0, 11.0),
-			pole_top + Vector2(-15.0, 5.5),
+			pole_top + Vector2(0.0, 12.0),
+			pole_top + Vector2(-17.0, 6.0 + wave),
 		])
 		draw_colored_polygon(pennant, Color(color, alpha))
-		draw_circle(pole_bottom, 3.0, Color(0.16, 0.18, 0.2, alpha))
+		draw_polyline(
+			PackedVector2Array([pennant[0], pennant[1], pennant[2], pennant[0]]),
+			Color(0.06, 0.04, 0.03, 0.78 * alpha),
+			1.2
+		)
+		draw_circle(pole_bottom, 2.8, Color(0.20, 0.16, 0.14, alpha))
 
 func _draw_players() -> void:
 	var view_id: int = arena_view.player_id
@@ -101,7 +126,8 @@ func _draw_players() -> void:
 		_draw_player(player, player.id == view_id)
 
 func _draw_player(player: PlayerState, is_self: bool) -> void:
-	var center := _cell_center(player.cell)
+	var visual_cell := _visual_cells[player.id] if player.id < _visual_cells.size() else Vector2(player.cell)
+	var center := visual_cell * GameConfig.TILE_SIZE + Vector2.ONE * (GameConfig.TILE_SIZE * 0.5)
 	var alpha := 1.0 if is_self else 0.90
 	var char_pulse := sin(_pulse_time * 4.2 + float(player.id) * 1.2) * 0.5 + 0.5
 	var shadow := Color(0.0, 0.0, 0.0, 0.34 + char_pulse * 0.08)
@@ -123,7 +149,7 @@ func _draw_player(player: PlayerState, is_self: bool) -> void:
 		modulate_color = Color(1.0, 1.0, 1.0, alpha).lerp(Color(UITheme.CYAN, alpha), 0.25 + shield_pulse * 0.35)
 	draw_texture_rect(texture, dest_rect, false, modulate_color)
 
-	var font := UITheme.get_font()
+	var font := UITheme.get_body_font()
 	var text := "P" + str(player.id + 1)
 	var size := 11
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)

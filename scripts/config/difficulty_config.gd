@@ -17,7 +17,7 @@ static func get_profile(profile_id: StringName) -> DifficultyConfig:
 			return _make(
 				&"easy",
 				"EASY",
-				"Small sector. Light mine density. A short reconnaissance run.",
+				"Compact board with light mine density. Best for quick duels.",
 				10,
 				10,
 				12,
@@ -27,7 +27,7 @@ static func get_profile(profile_id: StringName) -> DifficultyConfig:
 			return _make(
 				&"hard",
 				"HARD",
-				"Large open sector. Extreme mine density. Every tile is a gamble.",
+				"Large board packed with mines. One mistake wipes your flags.",
 				20,
 				24,
 				90,
@@ -37,7 +37,7 @@ static func get_profile(profile_id: StringName) -> DifficultyConfig:
 			return _make(
 				&"medium",
 				"MEDIUM",
-				"Standard operation. Dense enough to demand careful triangulation.",
+				"Balanced duel where deduction and fog navigation decide the win.",
 				16,
 				16,
 				40,
