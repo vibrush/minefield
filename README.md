@@ -1,132 +1,161 @@
 # Minefield
 
-A local two-player competitive minesweeper duel built with Godot 4 and GDScript.
+Game duel lokal dua pemain berbasis Minesweeper yang dibangun dengan Godot 4, GDScript, dan GLSL shader untuk tugas mata kuliah Komputer Grafis.
 
-Two operators explore the same abandoned urban sector through separate 3x3 fog-of-war views. Reveal safe tiles to read adjacent mine counts, mark suspected mines with flags, avoid losing all three lives, and finish the timer with more correct flags than your opponent.
+Dua pemain bertanding secara bersamaan di satu laptop dan satu keyboard dalam satu papan ranjau bersama. Setiap pemain hanya melihat area 3x3 di sekitar karakternya melalui tampilan split-screen dan kabut (*fog of war*) yang terpisah. Pemain harus membuka petak aman untuk membaca petunjuk angka, menandai dugaan ranjau menggunakan bendera, menghindari ledakan agar tiga nyawanya tidak habis, lalu mengakhiri pertandingan dengan jumlah bendera benar terbanyak saat waktu berakhir.
 
-## Requirements
+## Identitas Proyek
 
-- Godot 4.7 or newer. Tested with `4.7.1.stable`.
-- Windows, Linux, or macOS with keyboard input.
-- No external libraries or plugins are required.
+- **Mata Kuliah**: Komputer Grafis
+- **Institusi**: Fakultas Ilmu Komputer (FILKOM), Universitas Brawijaya (2026)
+- **Dosen Pengampu**: Agi Putra Kharisma, S.T., M.T
+- **Nama Kelompok**: KAIRI MINANG
 
-## Run
+### Anggota Kelompok
 
-Open `project.godot` in Godot and press **F5**, or run:
+| No | Nama | NIM |
+|---:|---|---|
+| 1 | Ihya' Ulumuddin | 245150201111024 |
+| 2 | Muhammad Fatih Alhakim | 245150200111047 |
+| 3 | Fathan Rafif Ryansyah | 245150207111062 |
+| 4 | Daffi Ramadian | 245150200111040 |
 
-```powershell
-& "C:\Program Files\Godot\Godot.exe" --path .
-```
+## Fitur Utama
 
-The main scene is `res://scenes/main/main_menu.tscn`.
+- **Local 2P Split-Screen**: Dua pemain bergerak dan berinteraksi serentak pada satu arena menggunakan satu keyboard.
+- **Demo Tutorial Visual di Menu**: Panduan bertahap 5 langkah dengan papan pixel-art teranimasi di menu utama agar pemain baru memahami kontrol tap-vs-hold, deduksi angka, penandaan bendera, kabut 3x3, dan aturan Mode Classic sebelum bermain.
+- **Fog of War & Memori Eksplorasi Terpisah**: Petak aman yang pernah dibuka tetap tersimpan di memori masing-masing pemain, sedangkan lokasi ranjau yang sempat terlihat akan kembali tersembunyi setelah keluar dari jarak pandang 3x3.
+- **Skor Tersembunyi Selama Pertandingan**: HUD hanya menampilkan jumlah bendera yang sudah terpasang (`PLACED`) dan sisa bendera (`LEFT`). Skor asli baru dibuka saat waktu habis di layar hasil agar pemain tidak bisa menebak posisi ranjau secara *brute-force*.
+- **Sistem Eliminasi & Respawn**: Kehabisan 3 nyawa menghapus seluruh bendera milik pemain, menonaktifkan pemain selama 3 detik, lalu melakukan respawn di petak aman yang berjarak minimal 50% lebar arena dari lawan dengan 1 *reveal shield*.
 
-## Controls
+## Implementasi Konsep Komputer Grafis
 
-| Action | Player 1 | Player 2 |
+Proyek ini menerapkan beberapa teknik grafika komputer 2D di Godot 4 (`gl_compatibility`):
+
+1. **Dual Viewport & Split-Screen Camera**: Dua `SubViewport` dan dua `Camera2D` independen merender satu model papan bersama dengan kamera yang mengikuti masing-masing pemain secara halus.
+2. **Custom GLSL Fragment Shaders**:
+   - `shaders/fog_of_war.gdshader`: Mengubah mask visibilitas per-tile menjadi bayangan lembut menggunakan *9-tap weighted blur* yang dipadukan dengan *Fractional Brownian Motion (FBM)* 4-oktaf untuk efek asap dinamis.
+   - `shaders/menu_background.gdshader`: Menghasilkan kabut FBM 5-oktaf, pencahayaan radial lembut, dan *vignette* atmosferik secara *real-time* di layar menu utama.
+3. **Pixel-Art Rendering & Tileset Mapping**: Memakai *nearest-neighbor filtering* (`TEXTURE_FILTER_NEAREST`), pemetaan region tileset deterministik untuk variasi rumput, petak batu aman, dinding pembatas arena, serta sprite empat arah karakter.
+4. **Geometri 2D Prosedural & Animasi**: Interpolasi posisi visual eksponensial saat berpindah petak, bendera berkibar berbasis fungsi sinus, highlight target berdenyut, efek ledakan prosedural (`ExplosionEffect`), *camera shake*, dan *damage flash*.
+
+## Kontrol Permainan
+
+| Aksi | Player 1 (Kiri) | Player 2 (Kanan) |
 |---|---|---|
-| Face / move up | `W` | `Up` |
-| Face / move left | `A` | `Left` |
-| Face / move down | `S` | `Down` |
-| Face / move right | `D` | `Right` |
-| Reveal tile ahead | `Q` | `.` |
-| Place / remove flag ahead | `E` | `/` |
-| Pause / resume | `Esc` | `Esc` |
+| Menghadap / jalan ke atas | `W` | `Panah Atas` |
+| Menghadap / jalan ke kiri | `A` | `Panah Kiri` |
+| Menghadap / jalan ke bawah | `S` | `Panah Bawah` |
+| Menghadap / jalan ke kanan | `D` | `Panah Kanan` |
+| Buka petak di depan (Reveal) | `Q` | `.` |
+| Pasang / cabut bendera (Flag) | `E` | `/` |
+| Jeda / lanjutkan permainan | `Esc` | `Esc` |
 
-A quick direction tap changes facing only. Holding a direction for 0.18 seconds starts grid movement at two tiles per second.
+Menekan tombol arah satu kali hanya mengubah arah hadap karakter. Menahan tombol arah selama 0,18 detik membuat karakter melangkah di grid dengan kecepatan 2 petak per detik.
 
-## Rules
+## Aturan Main
 
-- Players share one minefield but have independent vision and exploration memory.
-- Vision is a 3x3 area centered on the player's tile, clipped by arena edges.
-- Revealed safe tiles keep their numbers in memory. Outside vision the tile is covered by fog again; the number reappears when the player returns.
-- Revealed mines are remembered only while visible. After leaving vision, the mine information is forgotten.
-- Revealing an unflagged mine or stepping on an unflagged mine costs one life.
-- Revealing a blank tile cascades through the connected blank area and stops at numbered tiles. Flagged tiles are skipped.
-- Flags may be placed only on unrevealed tiles, cannot stack, and can be removed only by their owner.
-- Flags do not block movement. Stepping on a flagged mine is safe and leaves the flag in place.
-- A flag scores one point only while it is on a real mine and still placed.
-- At zero lives the player is eliminated temporarily; all their flags are removed and their live score drops.
-- Respawn restores three lives and the full flag inventory, grants one reveal-only shield, and places the player at least half the arena width from the opponent.
-- The match ends only when the timer reaches zero. Most correct flags wins; equal scores are a draw.
+1. Kedua pemain berada di satu papan ranjau yang sama, tetapi setiap pemain memiliki penglihatan 3x3 dan catatan eksplorasi sendiri.
+2. Aksi buka petak (`Reveal`) dan pasang bendera (`Flag`) selalu menyasar tepat satu petak di depan arah hadap karakter.
+3. Membuka petak kosong (`0` ranjau di sekitar) otomatis membuka seluruh area kosong yang terhubung hingga petak berangka. Petak berbendera tidak ikut terbuka otomatis.
+4. Membuka atau menginjak petak ranjau yang belum diberi bendera mengurangi 1 nyawa. Petak ranjau yang sudah diberi bendera aman untuk dilewati tanpa menghapus benderanya.
+5. Bendera hanya bisa dipasang pada petak yang belum dibuka oleh pemain tersebut, tidak bisa ditumpuk, dan hanya bisa dicabut oleh pemiliknya. Bendera lawan hanya terlihat jika masuk dalam jarak pandang 3x3.
+6. Dua pemain tidak dapat menempati petak yang sama atau bertukar posisi secara bersamaan.
+7. Jika nyawa mencapai 0, seluruh bendera milik pemain tersebut langsung dihapus dari papan. Setelah 3 detik, pemain respawn dengan 3 nyawa, stok bendera penuh, dan 1 *reveal shield* (menahan satu ledakan akibat aksi `Reveal`, tidak berlaku untuk menginjak ranjau).
+8. Pertandingan selesai tepat saat timer mencapai `00:00`. Setiap bendera yang berada di atas ranjau asli bernilai 1 poin. Pemain dengan poin tertinggi menang; poin sama berakhir seri (*Draw*).
 
-## Difficulty Profiles
+## Profil Tingkat Kesulitan
 
-| Difficulty | Grid | Mines | Flags per player | Duration |
+| Tingkat | Ukuran Grid | Jumlah Ranjau | Bendera / Pemain | Durasi |
 |---|---:|---:|---:|---:|
 | Easy | 10 x 10 | 12 | 12 | 3:00 |
 | Medium | 16 x 16 | 40 | 40 | 5:00 |
 | Hard | 20 x 24 | 90 | 90 | 8:00 |
 
-Grids are interpreted as `columns x rows`; Hard is 20 tiles wide and 24 tiles tall.
+Format ukuran grid dibaca sebagai `kolom x baris` (Hard memiliki lebar 20 petak dan tinggi 24 petak).
 
-## GDD Ambiguity Resolutions
+## Kebutuhan Sistem & Cara Menjalankan
 
-- One shared board model drives both split-screen views; only exploration and fog state are duplicated per player.
-- The acting player may not flag a tile they have already revealed as safe or are currently seeing as a mine. The opponent's memory does not affect this check.
-- Enemy flags are visible only inside the viewer's current vision. A player's own flags remain visible.
-- Reveal and flag interactions always target exactly the tile in front of the player. Out-of-bounds input is rejected with HUD feedback.
-- Movement into the opponent's currently occupied tile is rejected. Simultaneous moves into the same tile are both rejected; swaps cannot occur.
-- Respawn candidates are safe, non-bomb tiles that are not occupied by the opponent and are at least 50% of arena width away. If a board is too dense to satisfy the distance, the farthest available safe tiles are used.
-- Elimination removes all placed flags immediately. Respawn refills the flag inventory and grants one protection charge that only absorbs reveal-triggered mine damage.
-- Elimination removes owned flags immediately, so the player's live score can fall during a match.
-- There is no early score victory; play always continues until the timer expires.
-- Blank reveals cascade through connected 0-adjacent tiles and stop at numbered tiles. Flags block the cascade and are never auto-revealed.
-- UI and in-game text use an English tactical style, as requested during implementation.
+### Menjalankan dari Executable (Paket Rilis)
 
-## Project Structure
+Jalankan langsung file executable (`Minefield.exe` pada Windows) bersama file `.pck` di folder yang sama, tanpa perlu menginstal Godot.
 
-```text
-scenes/
-  game/arena.tscn              Reusable arena view scene
-  game/game.tscn               Match scene with split-screen viewports and managers
-  main/main_menu.tscn          Menu, difficulty selection, and field manual
-  ui/hud.tscn                  Shared HUD canvas layer
-  ui/player_hud.tscn           Per-player HUD panel
-  ui/pause_menu.tscn           Pause overlay
-  ui/result_screen.tscn        End-of-match result screen
-scripts/
-  autoload/game_settings.gd    Selected difficulty autoload
-  config/                      Game constants and difficulty profiles
-  core/                        Board model, movement, and blank reveal resolver
-  managers/                    Bombs, grid, fog, exploration, flags, health, respawn,
-                               score, audio, and match flow
-  player/                      Player state and keyboard controller
-  ui/                          Menu, arena rendering, HUD, pause, result, effects, theme
-shaders/                       Procedural fog and menu smoke shaders
-assets/audio/                  Procedurally generated WAV sound cues
-tests/                         Automated board, rules, integration, and visual QA scenes
+### Menjalankan dari Source Code (Godot Editor)
+
+- **Engine**: Godot 4.7 atau lebih baru (diuji pada `4.7.1.stable` dan `4.7.2.stable`).
+- **Platform**: Windows, Linux, atau macOS dengan keyboard.
+- **Plugin Eksternal**: Tidak ada.
+
+Buka `project.godot` melalui Godot Editor lalu tekan **F5**, atau jalankan lewat terminal:
+
+```powershell
+& "C:\Program Files\Godot\Godot.exe" --path .
 ```
 
-## Tests
+Scene utama proyek adalah `res://scenes/main/main_menu.tscn`.
 
-Board generation and number calculations:
+## Pengujian Otomatis
+
+Pengujian papan dan perhitungan angka:
 
 ```powershell
 & "C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tests/test_board.gd
 ```
 
-Rules, fog, cascade reveals, flags, health, respawn, collision, and movement units:
+Pengujian aturan main, fog of war, cascade, bendera, nyawa, respawn, dan tabrakan:
 
 ```powershell
 & "C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tests/test_rules.gd
 ```
 
-Full game-scene integration, including input mapping, HUD, audio loading, elimination, respawn, pause, and match completion:
+Pengujian integrasi penuh scene permainan:
 
 ```powershell
 & "C:\Program Files\Godot\Godot.exe" --headless --path . res://tests/test_game.tscn
 ```
 
-Visual QA captures the menu, overlays, split-screen gameplay, and result screen:
+Pengambilan screenshot visual QA (disimpan ke `%TEMP%\minefield_captures`):
 
 ```powershell
 & "C:\Program Files\Godot\Godot.exe" --path . res://tests/capture_screens.tscn
 ```
 
-Captured PNGs are written to `%TEMP%\opencode\karhutla_captures`.
+## Struktur Proyek
 
-## Assets and Audio
+```text
+scenes/
+  game/arena.tscn              View arena per pemain (digunakan pada kedua viewport)
+  game/game.tscn               Scene pertandingan split-screen beserta seluruh manager
+  main/main_menu.tscn          Menu utama, pilih kesulitan, demo tutorial, dan kontrol
+  ui/hud.tscn                  HUD bersama (bingkai split-screen, timer, overlay)
+  ui/player_hud.tscn           Panel status per pemain
+  ui/pause_menu.tscn           Overlay jeda
+  ui/result_screen.tscn        Layar hasil akhir pertandingan
+scripts/
+  autoload/game_settings.gd    Penyimpanan profil kesulitan terpilih
+  config/                      Konstanta game dan profil tingkat kesulitan
+  core/                        Model papan, resolusi gerak grid, dan cascade reveal
+  managers/                    Bomb, grid, fog, eksplorasi, bendera, nyawa, respawn,
+                               skor, audio, dan alur pertandingan
+  player/                      State pemain dan controller input keyboard
+  ui/                          Menu, demo tutorial, render arena, HUD, efek, tema UI
+shaders/                       Shader GLSL fog of war dan latar belakang menu
+assets/
+  audio/                       Efek suara dan BGM lokal (WAV)
+  sprites/mafia/               Sprite karakter top-down 4 arah
+  sprites/pixel_topdown/       Tileset lingkungan (rumput, lantai batu, dinding)
+  ui/paper/                    Tekstur panel dan tombol bergaya kertas
+tests/                         Skrip pengujian unit, integrasi, dan visual QA
+```
 
-- All visuals are drawn procedurally with Godot controls, canvas drawing, and shaders.
-- Sound cues in `assets/audio/` were generated locally as 16-bit mono WAV files: reveal, flag, explosion, damage, shield, respawn, victory, denied, and UI click.
-- The fog-of-war and menu background effects are custom canvas shaders.
+## Aset & Kredit
+
+- **Tileset Lingkungan**: *Pixel Art Top Down - Basic* oleh Cainos (`https://cainos.itch.io/pixel-art-top-down-basic`) pada `assets/sprites/pixel_topdown/`.
+- **Tema UI**: *Paper UI Pack* pada `assets/ui/paper/`.
+- **Sprite Karakter**: *Mafia Top-Down Sprites* pada `assets/sprites/mafia/`.
+- **Audio**: Efek suara interaksi (`reveal`, `flag`, `explosion`, `damage`, `protected`, `respawn`, `victory`, `denied`, `click`) serta musik latar (`bgm_menu`, `bgm_gameplay`, `bgm_finish`) dalam format WAV di `assets/audio/`.
+- **Shader & Efek Visual**: Ditulis langsung dalam proyek menggunakan Godot CanvasItem GLSL shader dan Canvas2D API.
+
+## Catatan Penggunaan AI
+
+Kelompok KAIRI MINANG menggunakan kecerdasan buatan (AI) secara selektif sebagai alat bantu eksplorasi ide, audit kode, perancangan antarmuka, dan penyuntingan dokumentasi. Seluruh keputusan teknis, implementasi kode, dan verifikasi hasil akhir ditinjau dan dipertanggungjawabkan penuh oleh seluruh anggota kelompok.
