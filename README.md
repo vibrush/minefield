@@ -28,17 +28,6 @@ Dua pemain bertanding secara bersamaan di satu laptop dan satu keyboard dalam sa
 - **Skor Tersembunyi Selama Pertandingan**: HUD hanya menampilkan jumlah bendera yang sudah terpasang (`PLACED`) dan sisa bendera (`LEFT`). Skor asli baru dibuka saat waktu habis di layar hasil agar pemain tidak bisa menebak posisi ranjau secara *brute-force*.
 - **Sistem Eliminasi & Respawn**: Kehabisan 3 nyawa menghapus seluruh bendera milik pemain, menonaktifkan pemain selama 3 detik, lalu melakukan respawn di petak aman yang berjarak minimal 50% lebar arena dari lawan dengan 1 *reveal shield*.
 
-## Implementasi Konsep Komputer Grafis
-
-Proyek ini menerapkan beberapa teknik grafika komputer 2D di Godot 4 (`gl_compatibility`):
-
-1. **Dual Viewport & Split-Screen Camera**: Dua `SubViewport` dan dua `Camera2D` independen merender satu model papan bersama dengan kamera yang mengikuti masing-masing pemain secara halus.
-2. **Custom GLSL Fragment Shaders**:
-   - `shaders/fog_of_war.gdshader`: Mengubah mask visibilitas per-tile menjadi bayangan lembut menggunakan *9-tap weighted blur* yang dipadukan dengan *Fractional Brownian Motion (FBM)* 4-oktaf untuk efek asap dinamis.
-   - `shaders/menu_background.gdshader`: Menghasilkan kabut FBM 5-oktaf, pencahayaan radial lembut, dan *vignette* atmosferik secara *real-time* di layar menu utama.
-3. **Pixel-Art Rendering & Tileset Mapping**: Memakai *nearest-neighbor filtering* (`TEXTURE_FILTER_NEAREST`), pemetaan region tileset deterministik untuk variasi rumput, petak batu aman, dinding pembatas arena, serta sprite empat arah karakter.
-4. **Geometri 2D Prosedural & Animasi**: Interpolasi posisi visual eksponensial saat berpindah petak, bendera berkibar berbasis fungsi sinus, highlight target berdenyut, efek ledakan prosedural (`ExplosionEffect`), *camera shake*, dan *damage flash*.
-
 ## Kontrol Permainan
 
 | Aksi | Player 1 (Kiri) | Player 2 (Kanan) |
