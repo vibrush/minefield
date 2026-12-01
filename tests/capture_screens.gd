@@ -3,7 +3,7 @@ extends Node
 var _capture_dir := ""
 
 func _ready() -> void:
-	_capture_dir = OS.get_environment("TEMP").path_join("opencode").path_join("karhutla_captures")
+	_capture_dir = OS.get_environment("TEMP").path_join("minefield_captures")
 	DirAccess.make_dir_recursive_absolute(_capture_dir)
 	_run.call_deferred()
 
